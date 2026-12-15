@@ -5,6 +5,7 @@ import {Message} from '@/components/ui/message'
 import {Bubble,BubbleContent} from '@/components/ui/bubble'
 import {Marker} from '@/components/ui/marker'
 import {Attachment} from '@/components/ui/attachment'
+import {openPlayer} from '../../Lobby'
 import {Avatar} from './FriendsActivityPanel'
 import {useSocial,send,updateThread} from './useSocial'
 import {active,useGame} from '../../store/useGameStore'
@@ -24,7 +25,7 @@ export function Conversation({full,draft,change,show}:{full:boolean;draft:Draft;
  {!items.length&&<p>{pins?'No pinned proofs':query?'No matching messages':'Start the conversation'}</p>}
  {items.map((m,i)=>{const mine=m.author==='You',last=items[i-1],divider=!last||date(last.time)!==date(m.time),first=divider||last.author!==m.author,postId=m.card?.postId
  return <Fragment key={m.id}>{divider&&<Marker className="date-divider"><small>{date(m.time)}</small></Marker>}
- <Message align={mine?'end':'start'} className={first?'burst':''}>{!mine&&(first?<Avatar name={m.author} size={29}/>:<span style={{width:29}}/>)}
+ <Message align={mine?'end':'start'} className={first?'burst':''}>{!mine&&(first?<button aria-label={'View '+m.author} onClick={()=>openPlayer(m.author)}><Avatar name={m.author} size={29}/></button>:<span style={{width:29}}/>)}
  <Bubble align={mine?'end':'start'}><BubbleContent className="chat-text" tabIndex={full?0:undefined}>{!mine&&first&&thread.group&&<b>{m.author}</b>}{m.quote&&<blockquote>{m.quote}</blockquote>}{m.text}
  {m.card&&<Attachment className="shared-card"><button disabled={!postId} onClick={()=>postId&&show(postId)}>{m.card.type==='Roadmap'?<Route/>:<Medal/>}<span><small>{m.card.type}{m.pinned?' • Pinned':''}</small>{m.card.title}</span></button></Attachment>}
  <time>{m.reaction} {clock(m.time)}{mine&&full&&<CheckCheck aria-label="Read"/>}</time>

@@ -6,12 +6,12 @@ import {tasks} from './tasks'
 export function PhaseNode({node:n,index,expanded,current,toggle}:{node:SkillNode;index:number;expanded:boolean;current:boolean;toggle:()=>void}){
  const {game,finish,set}=useGame(),m=active(game),reduce=useReducedMotion()
  if(n.kind==='Boss')return <button className="boss-badge" onClick={()=>set({selected:n.id})}><span><Crown/><small>Boss</small><b>{n.title}</b>{n.done?<Check/>:<LockKeyhole/>}</span></button>
- const Icon=[Layers3,Database,CodeXml,Cloud][index%4],list=tasks(m,n),count=list.filter(t=>t.done).length,done=count===list.length
+ const Icon=[Layers3,Database,CodeXml,Cloud][index%4],list=tasks(m,n),count=list.filter(t=>t.done).length,done=list.length>0&&count===list.length
  return <div className={'chapter '+(expanded?'expanded ':'')+(current?'current ':'')+(done?'cleared':'')}>
- <button className="phase-face" aria-expanded={expanded} onClick={toggle} title={n.title}><div className="row"><Icon/><small>Phase {index+1}</small>{done?<Check className="stamp"/>:<ChevronDown className="arrow"/>}</div><b>{n.title}</b><div className="row"><code>{count} / {list.length} tasks</code>{done&&<ChevronDown className="arrow"/>}</div><div className="phase-meter"><motion.i initial={false} animate={{width:(count/list.length)*100+'%'}}/></div></button>
+ <button className="phase-face" aria-expanded={expanded} onClick={toggle} title={n.title}><div className="row"><Icon/><small>Phase {index+1}</small>{done?<Check className="stamp"/>:<ChevronDown className="arrow"/>}</div><b>{n.title}</b><div className="row"><code>{count} / {list.length} tasks</code>{done&&<ChevronDown className="arrow"/>}</div><div className="phase-meter"><motion.i initial={false} animate={{width:(count/Math.max(1,list.length))*100+'%'}}/></div></button>
  <AnimatePresence>{expanded&&<motion.div className="task-drawer nowheel nodrag nopan" initial={{height:0,opacity:0,clipPath:'inset(0 0 100% 0)'}} animate={{height:'auto',opacity:1,clipPath:'inset(0 0 0% 0)'}} exit={{height:0,opacity:0,clipPath:'inset(0 0 100% 0)',transition:{duration:.16}}} transition={{type:'spring',duration:reduce?0:.32,bounce:.04}}>
- {list.map((q,i)=><motion.div className="drawer-row" key={q.id} initial={{opacity:0,y:-6}} animate={{opacity:1,y:0}} transition={{delay:reduce?0:i*.035,duration:.16}}>
- <button className="tick" role="checkbox" disabled={q.done} aria-checked={q.done} aria-label={'Complete '+q.title} onClick={()=>finish(q.id)}>{q.done&&<Check/>}</button>
+ {!list.length&&<p style={{padding:12}}>Connect a quest in Studio.</p>}{list.map((q,i)=><motion.div className="drawer-row" key={q.id} initial={{opacity:0,y:-6}} animate={{opacity:1,y:0}} transition={{delay:reduce?0:i*.035,duration:.16}}>
+ <button className="tick" role="checkbox"  aria-checked={q.done} aria-label={(q.done?'Reopen ':'Complete ')+q.title} onClick={()=>finish(q.id)}>{q.done&&<Check/>}</button>
  <button className="inspect-task" title={q.title} aria-label={'Inspect '+q.title} onClick={()=>set({selected:q.id})}><span className={q.done?'line-through':''}>{q.title}</span><code>+{Math.round(q.xp*multiplier(game.streak))} XP</code><ArrowRight/></button>
  </motion.div>)}
  </motion.div>}</AnimatePresence></div>

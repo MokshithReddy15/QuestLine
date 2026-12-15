@@ -1,0 +1,63 @@
+import {phaseOf,taskById,tasks} from '../components/map/tasks'
+import {day} from '../data/mockData'
+import {seedSocial} from '../data/social'
+
+export function upgrade(g){
+ const social=g.social??seedSocial(g.messages)
+ if(!g.social)g.proofs.forEach((p,i)=>{
+   social.interactions['proof-'+(g.proofs.length-i)]={liked:!!p.respected,comments:(p.comments||[]).map(c=>typeof c==='string'?c:(c.author||c.name||'You')+': '+c.text)}
+   if(p.respected)p.respect=Math.max(0,p.respect-1)
+   p.time=p.time??p.at
+ })
+ g.social=social
+ for(const m of g.maps){
+   for(const p of m.nodes.filter(n=>n.kind==='Phase')){
+     if(p.done)p.checked=p.steps.map(()=>true)
+     p.done=false; p.done=tasks(m,p).length>0&&tasks(m,p).every(q=>q.done)
+   }
+   m.current=phaseOf(m,m.current)?.id??m.current
+ }
+ return g
+}
+export function toggleTask(get,set,id,proof,step){
+ get().roll()
+ const {game:g,notify}=get(),m=g.maps[g.active],n=taskById(m,id)
+ if(!n||n.kind==='Phase')return
+ const undo=n.done
+ if(!undo&&n.kind==='Boss'&&!proof){set({dialog:'proof',selected:id});return}
+ const phase=phaseOf(m,id),part=!m.nodes.some(v=>v.id===id)
+ const old=g.activity?.find(v=>v.kind==='completed'&&v.name==='You'&&v.roadmap===m.title&&v.title===n.title)
+ const a=part?phase.parts?.[id]:n.award
+ const from=phaseOf(m,m.current)?.id??m.current
+ const rate=g.streak>=7?1.25:1, nominal=Math.round(n.xp*rate)
+ const amount=undo?Math.min(g.xp,a?.xp??old?.xp??nominal):Math.max(0,Math.min(500-g.daily,nominal))
+ const today=a?a.day===g.lastDay:old?new Date(old.at).toDateString()===new Date().toDateString():g.day===28
+ const daily=Math.max(0,g.daily+(undo?(today?-amount:0):amount))
+ const baseline=g.dayStart?.day===g.lastDay?g.dayStart:{day:g.lastDay,daily:g.daily,idleDays:g.idleDays,streak:g.streak}
+ const restore=undo&&today&&daily===baseline.daily
+ const award=undo?undefined:{from,day:day(),xp:amount,checks:n.checked,key:crypto.randomUUID()}
+ const nodes=m.nodes.map(v=>{
+   if(v.id===id)return {...v,done:!undo,award,checked:undo?(step!=null?v.steps.map((_,i)=>i!==step):a?.checks??v.steps.map(()=>false)):v.steps.map(()=>true)}
+   if(part&&v===phase)return {...v,done:false,parts:{...v.parts,[id]:award},checked:v.steps.map((_,i)=>id===v.id+':'+i?!undo:v.done||!!v.checked[i])}
+   if(v===phase)return {...v,done:false,checked:v.done?v.steps.map(()=>true):v.checked}
+   return v
+ })
+ const next={...m,nodes},chapters=nodes.filter(v=>v.kind!=='Quest')
+ const p=chapters.find(v=>v.id===phase?.id)
+ if(p)p.done=tasks(next,p).every(t=>t.done)
+ const nextChapter=p?.done?chapters.slice(chapters.indexOf(p)+1).find(v=>!v.done):null
+ const previous=phaseOf(m,a?.from??'')?.id??a?.from
+ const valid=chapters.some(v=>v.id===previous)
+ const base=p?.id??(n.kind==='Quest'?from:n.id)
+ next.current=undo?(valid?previous:(old?chapters.find(v=>!v.done)?.id:undefined)??base):nextChapter?.id??base
+ if(undo&&from!==base&&p&&!p.done&&(!valid||previous===from))next.current=base
+ const delta=undo?-amount:amount
+ const proofs=proof&&!undo?[{...proof,id:crypto.randomUUID(),time:Date.now(),road:m.title,gain:amount,kind:'boss'},...g.proofs]:g.proofs
+ set({game:{...g,maps:g.maps.map((v,i)=>i===g.active?next:v),proofs,dayStart:baseline,
+  daily,xp:g.xp+delta,idleDays:restore?baseline.idleDays:undo?g.idleDays:0,
+  streak:restore?baseline.streak:undo?g.streak:g.streak+Number(!g.daily),
+  stats:{...g.stats,[m.category]:Math.max(0,g.stats[m.category]+delta)},
+  activity:undo?g.activity?.filter(e=>e!==old):g.activity},
+  jump:from===next.current?undefined:{who:'You',from,to:next.current,key:performance.now()},selected:'',dialog:'',page:'Map'})
+ notify((undo?'−':'+')+amount+' XP · '+n.title+(!undo&&daily===500?' · Daily cap reached':''))
+}

@@ -1,3 +1,5 @@
+import {canEdit,link} from '../../world'
+import {EditActions} from '../../store/history'
 import {
   Check,
   ChevronRight, ListChecks, Timer,
@@ -15,7 +17,7 @@ export function NodeInspector() {
     n = taskById(m,selected),
     quests = m.nodes.filter((n) => n.kind === 'Quest'),
     boss = m.nodes.find((n) => n.kind === 'Boss' && !n.done),
-    edit = page === 'Studio',
+    edit = page === 'Studio' && canEdit(g),
     boost = multiplier(g.streak)
   return (
     <aside className="box inspector">
@@ -67,9 +69,9 @@ export function NodeInspector() {
                   onChange={(e) => patch(n.id, { prompt: e.target.value })}
                 />
               </label>
-              <button className="black" onClick={() => set({ selected: '' })}>
+              <label>Resource link<input type="url" placeholder="https://" value={n.resource||''} onChange={e=>patch(n.id,{resource:e.target.value})}/></label><button className="black" onClick={() => set({ selected: '' })}>
                 Done
-              </button>
+              </button><EditActions node={n} map={m}/>
             </>
           ) : (
             <>
@@ -79,10 +81,10 @@ export function NodeInspector() {
                 <label className="step" key={i}>
                   <input
                     type="checkbox"
-                    disabled={n.done}
-                    checked={n.checked[i] || n.done}
+                    
+                    disabled={m.paused||!!m.start&&new Date(m.start+'T00:00:00')>new Date()} checked={n.checked[i] || n.done}
                     onChange={() =>
-                      patch(n.id, {
+                      n.done?finish(n.id,undefined,i):patch(n.id, {
                         checked: n.steps.map((_, j) =>
                           i === j ? !n.checked[i] : n.checked[j],
                         ),
@@ -95,7 +97,7 @@ export function NodeInspector() {
               <a
                 target="_blank"
                 rel="noreferrer"
-                href={
+                href={link(n.resource)||link(m.reference)||
                   'https://en.wikipedia.org/wiki/Special:Search?search=' +
                   encodeURIComponent(n.title)
                 }
@@ -104,11 +106,11 @@ export function NodeInspector() {
               </a>
               <button
                 className="black"
-                disabled={n.done}
+                
                 onClick={() => finish(n.id)}
               >
                 {n.done
-                  ? 'Completed'
+                  ? 'Undo completion'
                   : n.kind === 'Boss'
                     ? 'Upload Boss Proof'
                     : 'Complete ' + n.kind}
@@ -131,8 +133,8 @@ export function NodeInspector() {
                   className="tick"
                   role="checkbox"
                   aria-checked={q.done}
-                  disabled={q.done}
-                  aria-label={'Complete ' + q.title}
+                  
+                  aria-label={(q.done?'Reopen ':'Complete ') + q.title}
                   onClick={() => finish(q.id)}
                 >
                   {q.done && <Check />}

@@ -5,7 +5,7 @@ export function phaseOf(m:Roadmap,id:string){
  const match=phases.find(p=>id===p.id||id.startsWith(p.id+':')||m.edges.some(e=>e.source===p.id&&e.target===id))
  if(match)return match
  const q=m.nodes.find(n=>n.id===id)
- return q?.kind==='Quest'?phases.at(-1):undefined
+ return undefined
 }
 export function tasks(m:Roadmap,p:SkillNode):SkillNode[]{
  const steps=p.steps.map((title,i):SkillNode=>({...p,kind:'Quest',id:p.id+':'+i,title,done:p.done||p.checked[i],steps:[],checked:[],prompt:`${p.title} · ${title}. Complete the exercise independently and verify the result.`,xp:Math.floor(p.xp/p.steps.length)+Number(i<p.xp%p.steps.length)}))

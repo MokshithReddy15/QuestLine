@@ -1,3 +1,6 @@
+import {start,sync,canEdit,team} from '../world'
+import {studioChange,studioPatch} from './history'
+import {upgrade,toggleTask} from './progress'
 import { create } from 'zustand'
 import {complete, taskById, phaseOf} from '../components/map/tasks'
 import { initial, day } from '../data/mockData'
@@ -30,6 +33,8 @@ export const tiers = [
 export const rank = (xp: number) => tiers[Math.min(8, Math.floor(xp / 1200))]
 export const multiplier = (s: number) => (s >= 7 ? 1.25 : 1)
 interface Store {
+  arenaTab?:string;player?:string;chatOpen?:number;
+  qRequest?:{kind:string;id:string;map:string}|null
   game: Game
   page: Page
   dialog: string
@@ -42,24 +47,27 @@ interface Store {
   map: (s: Partial<Roadmap>) => void
   patch: (id: string, s: Partial<SkillNode>) => void
   notify: (text: string) => void
-  finish: (id: string, proof?: Proof) => void
+  finish: (id: string, proof?: Proof,step?:number) => void
   friend: () => void
   reset: () => void
   roll: () => void
 }
-const key = 'questline.v2'
+const key = 'questline.v5.1'
 function load() {
   try {
-    return (
-      (JSON.parse(localStorage.getItem(key) || 'null') as Game) || initial()
-    )
+    const stored=JSON.parse(localStorage.getItem(key)||localStorage.getItem('questline.v5')||localStorage.getItem('questline.v2')||'null')
+    if(stored)return stored
+    const fresh=start(upgrade(initial())),t=team()
+    return {...fresh,squad:t,teams:{[fresh.maps[0].id]:t}}
   } catch {
     return initial()
   }
 }
 let timer: number
-export const useGame = create<Store>((set, get) => ({
-  game: load(),
+export const useGame = create<Store>((raw, get) => {
+ const set=(s:Partial<Store>)=>raw(s.game?{...s,game:sync(get()?.game,s.game)}:s)
+ return ({
+  game: start(upgrade(load())),
   page: 'Map',
   dialog: '',
   selected: '',
@@ -67,18 +75,7 @@ export const useGame = create<Store>((set, get) => ({
   wiggle: '',
   set,
   save: (s) => set({ game: { ...get().game, ...s } }),
-  map: (s) => {
-    const { game: g, save } = get()
-    save({ maps: g.maps.map((m, i) => (i === g.active ? { ...m, ...s } : m)) })
-  },
-  patch: (id, s) => {
-    const { game: g, map } = get()
-    map({
-      nodes: g.maps[g.active].nodes.map((n) =>
-        n.id === id ? { ...n, ...s } : n,
-      ),
-    })
-  },
+  map: (s) => {if(canEdit(get().game))studioChange(s,undefined)}, patch: (id,data)=>{if(get().page!=='Studio'||canEdit(get().game))studioPatch(id,data)},
   notify: (text) => {
     clearTimeout(timer)
     set({ toast: text })
@@ -100,47 +97,15 @@ export const useGame = create<Store>((set, get) => ({
         })),
       })
   },
-  finish: (id, proof) => {
-    get().roll()
-    const { game: g, save, map, notify } = get(),
-      m = g.maps[g.active],
-      n = taskById(m,id)
-    if (!n || n.done || n.kind==='Phase') return
-    if (n.kind === 'Boss' && !proof) {
-      set({ dialog: 'proof', selected: id })
-      return
-    }
-    const gain = Math.min(
-      500 - g.daily,
-      Math.round(n.xp * multiplier(g.streak)),
-    )
-    const updated = complete(m,n)
-    const from=phaseOf(m,m.current)?.id??m.current
-    save({
-      maps: g.maps.map((x, i) => (i === g.active ? updated : x)),
-      idleDays: 0,
-      daily: g.daily + gain,
-      xp: g.xp + gain,
-      streak: g.streak + Number(!g.daily),
-      stats: { ...g.stats, [m.category]: g.stats[m.category] + gain },
-      proofs: proof
-        ? [{ ...proof, time: Date.now(), road: m.title, gain }, ...g.proofs]
-        : g.proofs,
-    })
-    set({
-      jump: updated.current!==from?{ who: 'You', from, to: updated.current, key: performance.now() }:get().jump,
-      selected: '',
-      dialog: '',
-      page: 'Map',
-    })
-    notify(
-      `+${gain} XP · ${n.title}${g.daily + gain === 500 ? ' · Daily cap reached. More XP tomorrow!' : ''}`,
-    )
-  },
+  finish: (id,proof,step)=>{
+ const m=get().game.maps[get().game.active]
+ if(m.paused||m.start&&new Date(m.start+'T00:00:00')>new Date())return get().notify(m.paused?'Resume this Questline in map settings':'Starts '+m.start)
+ toggleTask(get,set,id,proof,step)
+ },
   friend: () => {
     const { game: g, save, notify } = get(),
       m = g.maps[g.active],
-      list = g.squad.members
+      chapters=m.nodes.filter(n=>n.kind!=="Quest"),list = g.squad.members
     const i = list.findIndex(
       (a) => a.spot < m.nodes.filter(n=>n.kind!=='Quest').length - 1 && a.idleDays < 21,
     )
@@ -152,7 +117,7 @@ export const useGame = create<Store>((set, get) => ({
         ...g.social!,
         activity: {
           name: a.name,
-          title: m.nodes[next].title,
+          title: chapters[next].title,
           time: Date.now(),
         },
       },
@@ -166,8 +131,8 @@ export const useGame = create<Store>((set, get) => ({
     set({
       jump: {
         who: a.name,
-        from: m.nodes[a.spot].id,
-        to: m.nodes[next].id,
+        from: chapters[a.spot].id,
+        to: chapters[next].id,
         key: performance.now(),
       },
     })
@@ -175,14 +140,14 @@ export const useGame = create<Store>((set, get) => ({
   },
   reset: () =>
     set({
-      game: initial(),
+      game: start(upgrade(initial())),
       selected: '',
       dialog: '',
       jump: undefined,
       page: 'Map',
       toast: '',
     }),
-}))
+})})
 useGame.subscribe((s, old) => {
   if (s.game !== old.game)
     try {
