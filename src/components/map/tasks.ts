@@ -2,14 +2,15 @@ import type {Roadmap,SkillNode} from '../../types/game'
 export function phaseOf(m:Roadmap,id:string){
  const phases=m.nodes.filter(n=>n.kind==='Phase')
  const direct=m.nodes.find(n=>n.id===id);if(direct&&direct.kind!=='Quest')return direct.kind==='Phase'?direct:undefined
- const match=phases.find(p=>id===p.id||id.startsWith(p.id+':')||m.edges.some(e=>e.source===p.id&&e.target===id))
+ const incoming=new Set(m.edges.filter(e=>e.target===id).map(e=>e.source))
+ const match=phases.find(p=>id===p.id||id.startsWith(p.id+':')||incoming.has(p.id))
  if(match)return match
- const q=m.nodes.find(n=>n.id===id)
  return undefined
 }
 export function tasks(m:Roadmap,p:SkillNode):SkillNode[]{
  const steps=p.steps.map((title,i):SkillNode=>({...p,kind:'Quest',id:p.id+':'+i,title,done:p.done||p.checked[i],steps:[],checked:[],prompt:`${p.title} · ${title}. Complete the exercise independently and verify the result.`,xp:Math.floor(p.xp/p.steps.length)+Number(i<p.xp%p.steps.length)}))
- return [...steps,...m.nodes.filter(n=>n.kind==='Quest'&&phaseOf(m,n.id)===p)]
+ const children=new Set(m.edges.filter(e=>e.source===p.id).map(e=>e.target))
+ return [...steps,...m.nodes.filter(n=>n.kind==='Quest'&&children.has(n.id)&&phaseOf(m,n.id)===p)]
 }
 export function taskById(m:Roadmap,id:string){const phase=phaseOf(m,id);return m.nodes.find(n=>n.id===id)??(phase&&tasks(m,phase).find(n=>n.id===id))}
 export function complete(m:Roadmap,n:SkillNode){

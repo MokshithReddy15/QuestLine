@@ -5,11 +5,11 @@ import {useGame} from '../../store/useGameStore'
 
 const tabs = {Map,Arena:Trophy,Studio:PanelsTopLeft,Social:MessagesSquare,Profile:UserRound}
 export function TopNav({mobile=false}:{mobile?:boolean}){
- const {page,set,game}=useGame()
+ const {page,set,game,dialog}=useGame()
  const unread=game.allowInvites && inboxCount(game)
  return <LayoutGroup id={mobile?'mobile':'desktop'}><nav className={mobile?'bottom':'top-nav'} aria-label="Primary">
  {(Object.keys(tabs) as Array<keyof typeof tabs>).map(name=>{
- const Icon=tabs[name]; const current=page===name
+ const Icon=tabs[name]; const current=(dialog==='pdf'?'Studio':page)===name
  return <button key={name} aria-current={current?'page':undefined} onClick={()=>set({page:name,selected:''})}>
  {current&&<motion.span className="nav-halo" layoutId="active-nav-glow" transition={{type:'spring',stiffness:380,damping:32}}/>}
  <Icon/>{name}{name==='Profile'&&!!unread&&<b className="nav-count">{unread}</b>}</button>})}</nav></LayoutGroup>

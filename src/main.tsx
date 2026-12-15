@@ -1,3 +1,4 @@
+import {PdfImport} from './pdf/Preview'
 import {Create,Hub,show,Arena} from './V5'
 
 import {ConfirmEdit} from './store/history'
@@ -24,6 +25,7 @@ import '@fontsource-variable/inter/index.css'
 import '@fontsource-variable/jetbrains-mono/index.css'
 import '@xyflow/react/dist/style.css'
 import './index.css'
+import './pdf/preview.css'
 import './components/layout/nav.css'
 import './components/social/social.css'
 import './components/social/share.css'
@@ -70,7 +72,7 @@ function Demo() {
               if (n)
                 finish(
                   n.id,
-                  n.kind === 'Boss'
+                  (n.kind === 'Boss' || n.challenge)
                     ? {
                         title: n.title,
                         name: 'You',
@@ -201,6 +203,7 @@ function App() {
     media.addEventListener('change', applyTheme)
     return () => media.removeEventListener('change', applyTheme)
   }, [prefs.theme, prefs.accent, prefs.animations])
+  if(dialog==='pdf')return <><div className="pdf-nav" inert><TopHud /></div><PdfImport/></>
   const map = page === 'Map' || page === 'Studio'
   return (
     <MotionConfig reducedMotion={prefs.animations ? 'user' : 'always'}>

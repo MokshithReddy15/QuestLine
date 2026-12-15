@@ -6,7 +6,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "test": "node check.cjs && node render.cjs",
+    "test": "node check.cjs && node render.cjs && node pdf-test.mjs && node pdf-ui-test.cjs",
     "standalone": "tsc --noEmit && node build-local.mjs"
   },
   "dependencies": {
@@ -19,20 +19,23 @@
     "clsx": "^2.1.1",
     "lucide-react": "^1.16.0",
     "motion": "^12.23.0",
+    "pdfjs-dist": "5.4.624",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "tailwind-merge": "^3.7.3",
     "zustand": "^5.0.8"
   },
   "devDependencies": {
+    "@napi-rs/canvas": "^0.1.100",
     "@tailwindcss/vite": "^4.3.3",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "@vitejs/plugin-react": "^5.1.0",
+    "esbuild": "0.28.2",
+    "jsdom": "^26.1.0",
     "tailwindcss": "^4.3.3",
     "typescript": "^5.9.3",
     "vite": "^7.3.0",
-    "vite-plugin-pwa": "^1.2.0",
-    "esbuild": "0.28.2"
+    "vite-plugin-pwa": "^1.2.0"
   }
 }

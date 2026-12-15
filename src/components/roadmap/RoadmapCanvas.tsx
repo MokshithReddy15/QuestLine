@@ -77,10 +77,10 @@ function QuestNode({ n, edit }: Data) {
         {n.done && <Check size={16} />}
       </button>
       <div>
-        <b>{n.title}</b>
+        <b>{n.challenge?'Boss · ':''}{n.title}</b>
         <small>
           +{Math.round(n.xp * multiplier(game.streak))} XP ·{' '}
-          {n.due === 0 ? 'Today' : n.due + 'd'}
+          {n.unscheduled ? 'Open' : n.due === 0 ? 'Today' : n.due + 'd'}
         </small>
       </div>
     </>
@@ -106,7 +106,7 @@ function Tile({ data: d }: NodeProps<Node<Data>>) {
           className="inline-title nodrag"
           aria-label="Edit title"
           value={n.title}
-          maxLength={40}
+          maxLength={mLimit(n)}
           onChange={(e) => patch(n.id, { title: e.target.value })}
         />
       )}
@@ -127,6 +127,7 @@ function Tile({ data: d }: NodeProps<Node<Data>>) {
     </div>
   )
 }
+function mLimit(n:SkillNode){return n.source?Math.max(n.title.length,500):90}
 const nodeTypes = { skill: Tile }
 function Graph({ mobile }: { mobile: boolean }) {
   const { game, page, selected, set, map } = useGame(),
@@ -149,7 +150,7 @@ function Graph({ mobile }: { mobile: boolean }) {
       position: positions[n.id],
       data: {
         n,
-        i,
+        i:n.kind==='Phase'?m.nodes.filter(p=>p.kind==='Phase').indexOf(n):i,
         mobile,
         current: m.current === n.id,
         edit,
@@ -174,7 +175,7 @@ function Graph({ mobile }: { mobile: boolean }) {
     }
   })
   const fit = () =>
-    mobile
+    m.imported && selected && positions[selected] ? setCenter(positions[selected].x, positions[selected].y,{zoom:.95}) : m.imported && m.nodes.length>8 ? setCenter(mobile?215:(m.nodes.find(n=>n.id===m.current)?.position.x??125)+184,mobile?340:303,{zoom:mobile?.68:.82}) : mobile
       ? setCenter(175, 365, { zoom: 0.87 })
       : fitView({ padding: 0.09, maxZoom: 1.45, duration: 200 })
   useEffect(() => {
@@ -182,7 +183,7 @@ function Graph({ mobile }: { mobile: boolean }) {
     return () => clearTimeout(timer)
   }, [m.id, mobile, m.nodes.length, edit])
   return (
-    <div className={'graph ' + (edit ? 'editing' : '')}>
+    <div className={'graph ' + (m.imported?'pdf-edit ':'') + (edit ? 'editing' : '')}>
       <ReactFlow
         className="light"
         style={{ background: 'transparent' }}
@@ -190,13 +191,13 @@ function Graph({ mobile }: { mobile: boolean }) {
         edges={edges}
         nodeOrigin={[0.5, 0.5]}
         nodeTypes={nodeTypes}
-        fitView={!mobile}
+        fitView={!mobile&&!m.imported}
         fitViewOptions={{ padding: 0.09, maxZoom: 1.45 }}
-        minZoom={0.22}
+        minZoom={m.imported?.015:.22}
         nodesDraggable={edit}
         nodesConnectable={edit}
         deleteKeyCode={null}
-        onNodeClick={(_, n) => set({ selected: n.id })}
+        onNodeClick={(_, n) => {set({selected:n.id});if(m.imported)setCenter(n.position.x,n.position.y,{zoom:1,duration:220})}}
         onNodesChange={(changes) => {
           for (const change of changes)
             if (edit && change.type === 'position' && change.position)
@@ -230,6 +231,7 @@ function Graph({ mobile }: { mobile: boolean }) {
         </ViewportPortal>
       </ReactFlow>
       <div className="tools box">
+        {m.imported&&m.nodes.length>8&&<select aria-label="Go to phase" className="pdf-jump" value="" onChange={e=>{const id=e.target.value;set({selected:id});setCenter(positions[id].x,positions[id].y+110,{zoom:.91,duration:220})}}><option value="" disabled>Go to phase</option>{m.nodes.filter(n=>n.kind!=='Quest').map((n,i)=><option value={n.id} key={n.id}>{i+1}. {n.title}</option>)}</select>}
         <button aria-label="Zoom out" onClick={() => zoomOut()}>
           <Minus />
         </button>

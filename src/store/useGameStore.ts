@@ -20,6 +20,7 @@ export const tiers = [
 export const rank = (xp: number) => tiers[Math.min(8, Math.floor(xp / 1200))]
 export const multiplier = (s: number) => (s >= 7 ? 1.25 : 1)
 interface Store {
+  pdfFile?:File|null
   typingFrom?: string
   profileTab?: 'Overview' | 'Friends' | 'Inbox' | 'Cat Studio'
   updateProfile: (change: Partial<Profile>) => void
@@ -42,10 +43,10 @@ interface Store {
   reset: () => void
   roll: () => void
 }
-const key = 'questline.v5.2'
+const key = 'questline.v5.3'
 function load() {
   try {
-    const stored=JSON.parse(localStorage.getItem(key)||localStorage.getItem('questline.v5.1')||localStorage.getItem('questline.v5')||localStorage.getItem('questline.v2')||'null')
+    const stored=JSON.parse(localStorage.getItem(key)||localStorage.getItem('questline.v5.2')||localStorage.getItem('questline.v5.1')||localStorage.getItem('questline.v5')||localStorage.getItem('questline.v2')||'null')
     if(stored)return {...stored,profile:stored.profile ?? newProfile()}
     const fresh=start(upgrade(initial())),t=team()
     return {...fresh,squad:t,teams:{[fresh.maps[0].id]:t}}
@@ -84,7 +85,7 @@ export const useGame = create<Store>((raw, get) => {
         streak: diff > 1 || !g.daily ? 0 : g.streak,
         maps: g.maps.map((m) => ({
           ...m,
-          nodes: m.nodes.map((n) => ({ ...n, due: n.due - diff })),
+          nodes: m.nodes.map((n) => ({ ...n, due: n.unscheduled ? 0 : n.due - diff })),
         })),
       })
   },

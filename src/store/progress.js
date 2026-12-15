@@ -32,7 +32,7 @@ export function upgrade(g){
  for(const m of g.maps){
    for(const p of m.nodes.filter(n=>n.kind==='Phase')){
      if(p.done)p.checked=p.steps.map(()=>true)
-     p.done=false; p.done=tasks(m,p).length>0&&tasks(m,p).every(q=>q.done)
+     p.done=false; p.done=tasks(m,p).length>0&&tasks(m,p).every(q=>q.done||q.optional)&&tasks(m,p).some(q=>q.done)
    }
    m.current=phaseOf(m,m.current)?.id??m.current
  }
@@ -43,7 +43,7 @@ export function toggleTask(get,set,id,proof,step){
  const {game:g,notify}=get(),m=g.maps[g.active],n=taskById(m,id)
  if(!n||n.kind==='Phase')return
  const undo=n.done
- if(!undo&&n.kind==='Boss'&&!proof){set({dialog:'proof',selected:id});return}
+ if(!undo&&(n.kind==='Boss'||n.challenge)&&!proof){set({dialog:'proof',selected:id});return}
  const phase=phaseOf(m,id),part=!m.nodes.some(v=>v.id===id)
  const old=g.activity?.find(v=>v.kind==='completed'&&v.name==='You'&&v.roadmap===m.title&&v.title===n.title)
  const a=part?phase.parts?.[id]:n.award
@@ -63,7 +63,7 @@ export function toggleTask(get,set,id,proof,step){
  })
  const next={...m,nodes},chapters=nodes.filter(v=>v.kind!=='Quest')
  const p=chapters.find(v=>v.id===phase?.id)
- if(p)p.done=tasks(next,p).every(t=>t.done)
+ if(p){const list=tasks(next,p);p.done=list.every(t=>t.done||t.optional)&&list.some(t=>t.done)}
  const nextChapter=p?.done?chapters.slice(chapters.indexOf(p)+1).find(v=>!v.done):null
  const previous=phaseOf(m,a?.from??'')?.id??a?.from
  const valid=chapters.some(v=>v.id===previous)

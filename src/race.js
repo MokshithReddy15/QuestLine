@@ -11,7 +11,7 @@ export function athlete(g,name){
  const level=me?18+Math.floor((g.xp-840)/500):({Alex:21,Chloe:16,Sam:14}[name]??Math.max(1,Math.round(p.xp/52)))
  const variant=me?0:({Alex:1,Chloe:2,Sam:3}[name]??(seed%2)+1)
  return {...p,level,variant,me,streak:me?g.streak:(name==='Alex'?18:p.idleDays>5?0:seed%19+1),
- bosses:me?g.maps.reduce((a,m)=>a+m.nodes.filter(n=>n.kind==='Boss'&&n.done).length,0):(name==='Alex'?7:seed%9)}
+ bosses:me?g.maps.reduce((a,m)=>a+m.nodes.filter(n=>(n.kind==='Boss'||n.challenge)&&n.done).length,0):(name==='Alex'?7:seed%9)}
 }
 export function race(g,filter,category){
  const group=filter==='My Group',t=g.squad

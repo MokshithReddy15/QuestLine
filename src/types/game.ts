@@ -1,8 +1,8 @@
 import type {XYPosition,Edge} from '@xyflow/react'
 export type Kind='Phase'|'Quest'|'Boss'
 export type Category='Tech'|'Fitness'|'Academics'|'Creative'
-export interface SkillNode {resource?:string;id:string;kind:Kind;title:string;position:XYPosition;mobile?:XYPosition;xp:number;due:number;done:boolean;prompt:string;steps:string[];checked:boolean[]}
-export interface Roadmap {paused?:boolean;start?:string;reference?:string;id:string;title:string;category:Category;days:number;nodes:SkillNode[];edges:Edge[];current:string;level:string;hours:number}
+export interface SkillNode {challenge?:boolean;optional?:boolean;level?:string;unscheduled?:boolean;source?:{page:number;text:string};resource?:string;id:string;kind:Kind;title:string;position:XYPosition;mobile?:XYPosition;xp:number;due:number;done:boolean;prompt:string;steps:string[];checked:boolean[]}
+export interface Roadmap {imported?:boolean;pdfName?:string;paused?:boolean;start?:string;reference?:string;id:string;title:string;category:Category;days:number;nodes:SkillNode[];edges:Edge[];current:string;level:string;hours:number}
 export interface CatState {idleDays:number}
 export interface Member extends CatState{name:string;xp:number;spot:number}
 export interface Squad {mode:string;code:string;muted:boolean;shared:boolean;name:string;members:Member[]}

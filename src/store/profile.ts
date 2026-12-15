@@ -40,7 +40,7 @@ export const titles = [
   { name: 'Explorer', hint: 'Start a journey', earned: () => true },
   { name: 'Consistent Learner', hint: 'Reach a 7-day streak', earned: (g: Game) => g.streak >= 7 },
   { name: 'Trailblazer', hint: 'Earn 1,000 XP', earned: (g: Game) => g.xp >= 1000 },
-  { name: 'Quest Master', hint: 'Defeat a boss', earned: (g: Game) => g.maps.some(m => m.nodes.some(n => n.kind === 'Boss' && n.done)) },
+  { name: 'Quest Master', hint: 'Defeat a boss', earned: (g: Game) => g.maps.some(m => m.nodes.some(n => (n.kind === 'Boss'||n.challenge) && n.done)) },
   { name: 'Night Owl', hint: 'Finish a quest after 9 pm', earned: (g: Game) => g.daily > 0 && new Date().getHours() >= 21 },
 ]
 

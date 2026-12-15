@@ -1,147 +1,48 @@
-# Questline V5.1 (`QUESTLINE • クエストライン`)
+# Questline V5.3
 
-An interactive, gamified skill-tree, social learning hub, and roadmap web application (PWA & standalone HTML) built with React, TypeScript, Vite, and React Flow.
+This separate build adds a local PDF importer to the V5.2 Questline interface. The single-file edition is in `dist/Questline-V5.3.html`. Open the file in a recent desktop browser. The app runs without a server or an API key.
 
-Turn long-term goals into visual skill maps with **Phases**, **Quests**, and **Boss** milestones—complete with a reactive cat companion (`Mochi`), a built-in focus timer, multi-player play modes (`Solo` through `Custom` 5–20 player groups), a Creative Studio with undo/redo history, a 90-day seasonal Arena, a Social Hub, and a portable single-file HTML build (`dist/Questline-V5.1.html`).
+## Turn a PDF into a Questline
 
----
+1. Choose **New Questline → Import PDF** or **Studio → ⋯ → Import PDF**. Drop a PDF or choose a file.
+2. Compare the original page and the roadmap preview. On a small screen, switch between Original PDF and Roadmap. Select a phase or quest to locate its source. Select a source label to find the matching card.
+3. Open **Roadmap settings** to adjust the title, category, pages or reading mode. Try **Headings and lists** for a syllabus or **One task per line** for a simple list. Changing how pages are read rebuilds the preview. Undo restores the preceding version.
+4. Use a pencil to edit a title, change its position in the sequence, move a quest to another phase or change phase connections. Select a line to disconnect it. Use + to add a phase. Expand a phase to add a quest. The preview layout and drag handles help inspect the source. Studio gives its editable nodes a separate layout with quests under their phases.
+5. Inspect **Review** and **Other lines**. Add any relevant unassigned text to a phase. Review flags mark estimates and may miss errors. Only the content in the preview becomes part of your saved roadmap.
+6. Choose **Open in Studio**. If a review appears, confirm with **Import as shown**. A new Solo roadmap opens with editable nodes. Set a different play mode from the existing lobby. Use **Map** to play, expand phases and complete or reopen quests.
 
-## Features
+A topic with no children gets a quest of the same name. Quests start at 40 base XP, with no deadline unless one is detected. Set base XP, checklists, notes, links, optional status, dates and proof requirements in the editor. Select **Boss challenge** to require proof on a quest within its phase. The Studio toolbar can also add independent Boss milestones.
 
-- **Interactive Journey Map (`src/components/map/` + `@xyflow/react`)**
-  - Visualizes **Phase** and **Boss** waypoints on an interactive canvas with an animated `RippleDotGrid` backdrop, expandable inline task drawers, spring-animated layout repulsion, and an animated cat companion leaping between milestones.
-  - Supports completing and reversing/reopening quests (`Undo completion`), with automatic XP, daily cap, streak, and cat position rollback.
-  - **Questline Settings (`Options`)** menu beside the map title for **Play mode & members**, **Import/Export blueprint (JSON)**, **Save as template**, **Duplicate roadmap**, **Spectator preview (`#watch=<id>`)**, **Map visibility** (`Private`, `Friends`, `Public`), **Pause progress**, **Hide other cats**, and **Show nearby rivals on the map**.
-- **Play Modes, Groups & Lobby (`src/Lobby.jsx`, `src/V5.jsx`, `src/world.js`)**
-  - Switch between **Solo**, **Duo**, **Trio**, **Quad**, and **Custom (5–20 players)** modes from the Studio Lobby or modal hub.
-  - Run groups with a **Shared roadmap** (shared phases with individual progress) or **Independent** journeys (separate maps ranked by progress & consistency), with joining access controls (`Invite only`, `Approval`, `Public`), group size locks, editor permissions, ownership transfer, and capacity checks when downsizing.
-  - Invite friends directly, search players by `@handle`, share group invite codes or `#join=<code>` links, discover public/approval groups, and manage requests from the header **Friends & invitations** button.
-- **Creative Studio & History (`src/components/roadmap/`, `src/store/history.jsx`)**
-  - Add **Phase**, **Quest**, and **Boss** nodes, drag nodes to adjust desktop or mobile layouts, connect or disconnect edges with confirmation dialogs, edit node titles, base XP, prompts, and **resource links**, and **Fork & Remix** roadmaps.
-  - Full **Undo / Redo** history (`Ctrl+Z` / `Ctrl+Shift+Z` / `Ctrl+Y`) across node creation, editing, movement, deletion, and edge changes.
-- **Blueprint Creation & Multi-Format Import (`Create`)**
-  - Start a new Questline via **Generate with AI** (local template simulation), **Start from scratch**, **Import blueprint**, **Browse templates**, **Fork & Remix**, or **Join with a code**.
-  - Import Questline JSON (`format: 'Questline-5'`), Markdown outlines (`# Title`, `## Phase`, `- Quest`, `Boss: Milestone`), plain text, or CSV (`Phase,Quest,Resource` with optional resource URL), plus an optional `roadmap.sh` reference URL. Exported blueprints exclude personal progress, proof photos, chat, and group details.
-- **Map Comparison & 90-Day Arena (`src/Lobby.jsx`, `src/race.js`)**
-  - Compare **Friends**, **Group**, and **Rivals** in the Map sidebar (`Comparison`) or open the full **90-Day Arena** (`Nearby Rivals`, `Friends`, `My Group`, `Global Top 100`, `Categories`, `Discover`).
-  - Every track in a race shares a synchronized XP scale (or `%` Group score using 70% task completion + 30% consistency for independent/consistency-ranked groups), highlights your row, updates positions live, and links rows to player profiles (`ProfileCard`).
-  - Track seasonal rank progression (`Gold II` → `Apex`), manage **Friend requests**, and toggle the **7-Day Placement Sprint**.
-- **Social Hub (`src/components/social/`)**
-  - Three-column community workspace with **Friends & Activity** (`FriendsActivityPanel`), a filterable/sortable **Social Feed** (`All Updates`, `Achievements`, `Suggestions`, `Squad Only` / `Friends Only`), and **Team Chat** (`TeamChatPanel`, `Conversation`, `FullscreenWhatsAppChat`) with group-isolated message history, DMs, quotes, emoji reactions, and pinned proof cards.
-- **Daily Quests, Focus Timer & Boss Proofs**
-  - Inspect nodes for step-by-step checklists (including partial step completion/unchecking) and resource links, run a 25-minute focus session timer, and submit **Boss Proofs** (image, project URL, or takeaways).
-  - Earn XP toward a **500 XP daily fair-play cap**, with a **1.25× streak multiplier** unlocked at 7+ consecutive days.
-- **Reactive Cat Companion (`Mochi`)**
-  - Sprite-based cat avatar (`cat-0.webp`–`cat-3.webp`) that reflects activity and idle days across six states (`Light`, `Normal`, `Round`, `Plump`, `Chubby`, and animated `Sleep-Off` after 21+ idle days).
-- **Offline-Ready PWA, Local Persistence & Standalone HTML**
-  - Persists locally in `localStorage` under `questline.v5.1` (with automatic migration from `questline.v5` and `questline.v2` saves on first load when available at the same origin).
-  - Includes `vite-plugin-pwa` offline caching plus `build-local.mjs` to bundle the entire app, fonts, and illustrations into a single self-contained `dist/Questline-V5.1.html` file.
+## What the reader supports
 
----
+PDF.js renders pages and extracts selectable text, positions, font sizes and web link annotations. The importer uses document structure, with no topic dictionary for phase or quest names.
 
-## Tech Stack
+- Diagrams with yellow main topics, light subtopics, frames and blue connectors, including the tested roadmap.sh layouts. Automatic reading estimates order and links.
+- Outlines with headings, numbered sections, nested bullets and simple tables with explicit headers such as Week, Activity and Deadline. Clearly labelled dates in YYYY-MM-DD format can become deadlines. Other date formats may need manual entry.
+- Creative, Fitness, Academics and Tech are the existing app categories. A category is suggested from the title and can be changed independently of the content.
 
-| Layer | Technology |
-| --- | --- |
-| Framework | [React 19](https://react.dev/) + [TypeScript 5.9](https://www.typescriptlang.org/) |
-| Build Tool & PWA | [Vite 7](https://vite.dev/) + [`vite-plugin-pwa`](https://vite-pwa-org.netlify.app/) + [esbuild](https://esbuild.github.io/) |
-| Node Graph Canvas | [`@xyflow/react`](https://reactflow.dev/) |
-| State Management | [Zustand 5](https://zustand-demo.pmnd.rs/) (`localStorage` persistence) |
-| UI Primitives & Styling | [Tailwind CSS v4](https://tailwindcss.com/) + `@base-ui/react` + `@shadcn/react` + `cva` |
-| Typography, Motion & Icons | `@fontsource-variable/inter` & `jetbrains-mono`, [Motion](https://motion.dev/), [Lucide React](https://lucide.dev/) |
+Different colors, overlapping connectors, decorative labels, multiple columns, nonstandard fonts and fragmented text can lead to incorrect grouping. Use the preview to correct the result. Image-only scans need OCR first. Unlock password-protected documents before importing. A document with mixed text and scanned pages reports skipped pages.
 
----
+The file limit is 25 MB and 60 pages. There are safeguards for long-running jobs, large page images and more than 5,500 extracted lines. A roadmap accepts 300 nodes and 900 connections. Select fewer pages in the preview for large maps. For a document over the file limits, export a smaller PDF first.
 
-## Project Structure
+## Data and portability
 
-```text
-Quest_Up/
-├── components/ui/              # Shared Base UI / shadcn message & button primitives
-├── lib/                        # Utility helpers (cn)
-├── public/                     # Static icons, cat sprites, summit banner, font, and PWA manifest
-├── src/
-│   ├── components/
-│   │   ├── arena/              # Seasonal arena view helpers
-│   │   ├── cat/                # Reactive CatAvatar (with Sleep-Off animation) and node-jump overlay
-│   │   ├── hud/                # Top HUD, Friends/Invitations notice, season progress, and daily XP meter
-│   │   ├── layout/             # Animated TopNav (desktop & mobile bottom nav)
-│   │   ├── map/                # Journey Map canvas, PhaseNode, RippleDotGrid, and task helpers
-│   │   ├── modals/             # AI Architect, Boss Proof, Season Recap, and Invite modals
-│   │   ├── profile/            # Profile stats, SVG Skill Radar, Trophy Case, and privacy shortcut
-│   │   ├── roadmap/            # Studio canvas, Creative Toolbar, and Node Inspector
-│   │   ├── social/             # Social Hub: feed, composer, activity panel, and team chat
-│   │   └── squad/              # Sidebar Play mode / Comparison host & Proof feed
-│   ├── data/                   # Questline templates, roadmap builder, rivals, and social seed data
-│   ├── store/
-│   │   ├── history.jsx         # Studio undo/redo history & node/edge deletion confirmation
-│   │   ├── progress.js         # Task/step completion, XP rollback, and save schema upgrade
-│   │   └── useGameStore.ts     # Zustand store, XP/streak/rank calculations, localStorage sync
-│   ├── types/                  # TypeScript domain interfaces (Game, Roadmap, SkillNode, etc.)
-│   ├── Lobby.jsx               # Play mode grid, group roster, Arena race tracks, and player cards
-│   ├── V5.jsx                  # Questline wizard, group/friend/discover/watch/options dialogs
-│   ├── race.js                 # Arena race ranking, athlete projections, and mode capacity checks
-│   ├── world.js                # Directory groups, blueprint parser/exporter, team & chat sync
-│   ├── index.css               # Design tokens, layout grid, and component styles
-│   ├── history.css             # Studio history toolbar, edge hover, and Sleep-Off styles
-│   ├── lobby.css               # Lobby, Arena race rails, and modal styles
-│   ├── v5.css                  # V5.1 dialog, tabs, and responsive styles
-│   └── main.tsx                # App entry point, hash/query routing, focus modal, and demo controls
-├── build-local.mjs             # Bundles a standalone single-file HTML build to dist/Questline-V5.1.html
-├── check.cjs                   # Core store, mode, blueprint import/export, and race verification suite
-├── render.cjs                  # SSR render verification across all play modes and dialogs
-├── index.html                  # HTML entry point & PWA metadata
-├── package.json                # Scripts and dependencies
-├── pnpm-lock.yaml              # pnpm lockfile
-├── pnpm-workspace.yaml         # pnpm workspace build settings
-├── tsconfig.json               # TypeScript compiler configuration
-└── vite.config.ts              # Vite, React, Tailwind v4, alias, and VitePWA configuration
+The PDF and page images stay on the device and are released when the preview closes. The map stores the file name, source snippets, page references and imported content. No uploaded PDF is included in this package. As in V5.2, the game and social features use local browser state. External resource links open only when selected.
+
+The app saves to `questline.v5.3` and can load an earlier save on the same browser origin. Keep using the same browser and file location. Separate file locations and different web origins may not share storage. Export a JSON blueprint from Questline settings to move a roadmap. Blueprints do not include player progress. Clearing site data removes local saves.
+
+## Development
+
+Use Node.js 22.13 or later with npm. From the extracted project directory run the following commands as needed.
+
+```sh
+npm ci
+npm run dev
+npm test
+npm run build
+npm run standalone
 ```
 
----
+The dev server prints its local address. The production build writes the PWA into `dist` and clears previous build files. Run the standalone command last to recreate the portable HTML. The PDF.js engine and its module worker are bundled locally. A restrictive Content Security Policy must permit the local blob module and worker for this feature. See `PDFJS-LICENSE.txt` for the bundled PDF.js license.
 
-## Getting Started
-
-### Prerequisites
-
-- **Node.js** (v20+ recommended)
-- **pnpm** (or `npm`)
-
-### Installation & Local Development
-
-```bash
-# 1. Clone the repository and switch to the V5.1 branch
-git clone -b V5.1 https://github.com/pakalapatiakshay/Quest_Up.git
-cd Quest_Up
-
-# 2. Install dependencies
-pnpm install
-
-# 3. Start the development server (http://localhost:3000)
-pnpm dev
-```
-
-### Testing, Production Build & Standalone HTML
-
-```bash
-# Run logic and SSR render checks (check.cjs & render.cjs)
-pnpm test
-
-# Type-check and build to dist/
-pnpm build
-
-# Preview the production build locally
-pnpm preview
-
-# Type-check and build the single-file standalone desktop HTML (dist/Questline-V5.1.html)
-pnpm standalone
-```
-
-Once generated, you can open `dist/Questline-V5.1.html` directly in a desktop browser; keep the same file path and browser profile to preserve local progress.
-
----
-
-## Demo & Scope Notes
-
-- **Demo Controls & Sample Codes:** Use the on-canvas **Demo Controls** drawer (`+5 Idle Days`, `Complete Next Node`, `Simulate Friend Move`, `Reset Demo State`), join simulated directory groups with codes `QL-API`, `QL-RUN`, `QL-SRM`, `QL-DUO`, or `QL-ART`, and inspect the **Friends** modal for simulated requests and invitations.
-- **Local Frontend Prototype:** All AI roadmap generation, social feed/chat activity, public groups, approvals, moderation/reports, invitations, and 240 arena rivals run locally via client-side data and `localStorage`—no external backend or API keys are required.
-- **External References & Privacy:** A `roadmap.sh` URL attached during import is saved as a study link rather than scraped automatically; privacy preferences apply locally in the browser and do not provide server-side access control. Separate local HTML file paths may have isolated browser storage, and clearing site data removes saved progress.
+The test suite exercises the previous game and social flows, generated PDFs, the reader, preview edits, Studio import, local saves, proof requirements, undo and redo, JSON export, XP and cat movement. To check your own sample files, use `node pdf-test.mjs /path/to/example.pdf`. Sample documents stay outside the source tree.

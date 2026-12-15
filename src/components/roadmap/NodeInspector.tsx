@@ -9,14 +9,17 @@ import {
   X,
 } from 'lucide-react'
 import { active, useGame, multiplier } from '../../store/useGameStore'
-import {taskById} from '../map/tasks'
+import {taskById,phaseOf} from '../map/tasks'
 import { Meter } from '../hud/TopHud'
 export function NodeInspector() {
   const { game: g, page, selected, set, patch, finish } = useGame(),
     m = active(g),
     n = taskById(m,selected),
-    quests = m.nodes.filter((n) => n.kind === 'Quest'),
-    boss = m.nodes.find((n) => n.kind === 'Boss' && !n.done),
+    phases=m.nodes.filter(v=>v.kind==='Phase'),
+    current=phaseOf(m,m.current)??phases.find(v=>!v.done)??phases[0],
+    upcoming=phases.slice(phases.indexOf(current)+1).find(v=>!v.done),
+    quests = m.nodes.filter((n) => n.kind === 'Quest'&&(!m.imported||phaseOf(m,n.id)===current)),
+    boss = m.nodes.find((n) => (n.kind === 'Boss'||n.challenge) && !n.done),
     edit = page === 'Studio' && canEdit(g),
     boost = multiplier(g.streak)
   return (
@@ -33,14 +36,15 @@ export function NodeInspector() {
             </button>
           </div>
           <small>
-            {n.kind} · +{Math.round(n.xp * boost)} XP
+            {n.challenge?'Boss':n.kind} · +{Math.round(n.xp * boost)} XP
           </small>
+          {n.source&&<small title={n.source.text}>{m.pdfName} · p. {n.source.page} {n.level} {n.optional?'· Optional':''}</small>}
           {edit ? (
             <>
               <label>
                 Title
                 <input
-                  maxLength={40}
+                  maxLength={n.source?Math.max(n.title.length,500):90}
                   value={n.title}
                   onChange={(e) => patch(n.id, { title: e.target.value })}
                 />
@@ -69,6 +73,11 @@ export function NodeInspector() {
                   onChange={(e) => patch(n.id, { prompt: e.target.value })}
                 />
               </label>
+              {m.imported&&n.kind==='Quest'&&<>
+              <label className="step"><input type="checkbox" checked={!!n.optional} onChange={e=>patch(n.id,{optional:e.target.checked})}/> Optional quest</label>
+              <label className="step"><input type="checkbox" checked={!!n.challenge} disabled={n.done} onChange={e=>patch(n.id,{challenge:e.target.checked})}/> Boss challenge · require proof</label>
+              <label>Due in days · blank for none<input type="number" value={n.unscheduled?'':n.due} onChange={e=>patch(n.id,{due:Math.trunc(+e.target.value),unscheduled:e.target.value===''} )}/></label>
+              <label>Checklist · one per line<textarea rows={3} value={n.steps.join('\n')} onChange={e=>{const steps=e.target.value.split('\n');patch(n.id,{steps,checked:steps.map((s,i)=>!!n.checked[i]&&s===n.steps[i])})}}/></label></>}
               <label>Resource link<input type="url" placeholder="https://" value={n.resource||''} onChange={e=>patch(n.id,{resource:e.target.value})}/></label><button className="black" onClick={() => set({ selected: '' })}>
                 Done
               </button><EditActions node={n} map={m}/>
@@ -77,7 +86,7 @@ export function NodeInspector() {
             <>
               <h3>{n.title}</h3>
               <p>{n.prompt}</p>
-              {n.steps.map((step, i) => (
+              {n.steps.map((step, i) => step.trim()&&(
                 <label className="step" key={i}>
                   <input
                     type="checkbox"
@@ -107,11 +116,11 @@ export function NodeInspector() {
               <button
                 className="black"
                 
-                onClick={() => finish(n.id)}
+                onClick={() => n.kind==='Phase'?set({page:'Studio',selected:n.id}):finish(n.id)}
               >
-                {n.done
+                {n.kind==='Phase'?'Open in Studio':n.done
                   ? 'Undo completion'
-                  : n.kind === 'Boss'
+                  : n.kind === 'Boss' || n.challenge
                     ? 'Upload Boss Proof'
                     : 'Complete ' + n.kind}
               </button>
@@ -121,7 +130,7 @@ export function NodeInspector() {
       ) : (
         <>
           <div className="row">
-            <h2><ListChecks/>Today’s quests</h2>
+            <h2><ListChecks/>{m.imported?"Phase quests":"Today’s quests"}</h2>
             <code>
               {quests.filter((q) => q.done).length} / {quests.length}
             </code>
@@ -143,12 +152,12 @@ export function NodeInspector() {
                   className="taskname"
                   onClick={() => set({ selected: q.id })}
                 >
-                  <b className={q.done ? 'line-through' : ''}>{q.title}</b>
+                  <b className={q.done ? 'line-through' : ''}>{q.challenge?'Boss · ':''}{q.title}</b>
                   <small>
                     +{Math.round(q.xp * boost)} XP ·{' '}
                     {q.done
                       ? 'Done'
-                      : q.due < 0
+                      : q.optional?'Optional':q.unscheduled?'Open':q.due < 0
                         ? `${-q.due}d overdue`
                         : q.due
                           ? `In ${q.due}d`
@@ -167,7 +176,7 @@ export function NodeInspector() {
           </div>
           <div className="divider" />
           <small>Next milestone</small>
-          {boss ? (
+          {m.imported&&!boss?(upcoming?<button className="milestone" onClick={()=>set({selected:upcoming.id})}><Crown/><span><b>{upcoming.title}</b><small>Phase {phases.indexOf(upcoming)+1}</small></span><ChevronRight/></button>:<b>{current?.done?'Roadmap complete':'Final phase'}</b>):boss ? (
             <button
               className="milestone"
               onClick={() => set({ selected: boss.id })}

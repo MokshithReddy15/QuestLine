@@ -58,7 +58,7 @@ export function score(g,f){
  return Math.round(.7*progress+30*consistency/7)
 }
 export function blueprint(m){
- return {format:'Questline-5',title:m.title,days:m.days,hours:m.hours,level:m.level,category:m.category,reference:m.reference,nodes:m.nodes.map(({id,kind,title,steps,prompt,xp,due,position,resource})=>({id,kind,title,steps,prompt,xp,due,position,resource})),edges:m.edges.map(({source,target})=>({source,target}))}
+ return {format:'Questline-5',imported:m.imported,pdfName:m.pdfName,title:m.title,days:m.days,hours:m.hours,level:m.level,category:m.category,reference:m.reference,nodes:m.nodes.map(({id,kind,title,steps,prompt,xp,due,position,resource,unscheduled,optional,challenge,level,source})=>({id,kind,title,steps,prompt,xp,due,position,resource,unscheduled,optional,challenge,level,source})),edges:m.edges.map(({source,target})=>({source,target}))}
 }
 const clean=(x,n=90)=>typeof x==='string'?x.trim().slice(0,n):''
 const num=(x,min,max,d)=>Number.isFinite(x)?Math.min(max,Math.max(min,Math.round(x))):d
@@ -96,15 +96,15 @@ export function parse(raw){
  for(const n of data.nodes)if(n.kind==='Phase'&&!data.edges.some(e=>e.source===n.id&&data.nodes.some(q=>q.id===e.target&&q.kind==='Quest')))n.steps=['Review '+n.title,'Practice','Verify your result']
  }
  if(!Array.isArray(data.nodes)||data.nodes.length>300||!data.nodes.some(n=>n?.kind==='Phase')||!Array.isArray(data.edges)||data.edges.length>900)throw Error('Include at least one phase and at most 300 nodes.')
- const m=build(clean(data.title)||'My journey'),ids=new Map()
+ const m=build(clean(data.title,data.imported?2000:90)||'My journey'),ids=new Map()
  m.nodes=data.nodes.map((v,i)=>{
  if(!['Quest','Phase','Boss'].includes(v.kind)||!clean(v.title)||!clean(v.id)||ids.has(v.id))throw Error('Check node titles, types and unique IDs.')
- const n=node(v.kind,clean(v.title),num(v.position?.x,-50000,50000,i*175),num(v.position?.y,-50000,50000,145),num(v.due,-365,365,0),num(v.xp,0,500,50))
+ const n=node(v.kind,clean(v.title,data.imported?2000:90),num(v.position?.x,-50000,50000,i*175),num(v.position?.y,-50000,50000,145),num(v.due,data.imported?-1000000:-365,data.imported?3000000:365,0),num(v.xp,0,500,50))
  ids.set(v.id,n.id)
- if(Array.isArray(v.steps))n.steps=v.steps.slice(0,80).map(t=>clean(t,180)).filter(Boolean)
- return {...n,checked:n.steps.map(()=>false),prompt:clean(v.prompt,1600)||n.prompt,resource:link(v.resource)}
+ if(Array.isArray(v.steps))n.steps=v.steps.slice(0,data.imported?5500:80).map(t=>clean(t,data.imported?2000:180)).filter(Boolean)
+ return {...n,checked:n.steps.map(()=>false),prompt:data.imported?clean(v.prompt,8000):clean(v.prompt,1600)||n.prompt,resource:link(v.resource),unscheduled:!!v.unscheduled,optional:!!v.optional,challenge:v.kind==='Quest'&&!!v.challenge,level:clean(v.level),source:v.source&&Number.isInteger(v.source.page)?{page:v.source.page,text:clean(v.source.text,2000)}:undefined}
  })
  m.edges=data.edges.map(e=>{if(!ids.has(e.source)||!ids.has(e.target)||e.source===e.target)throw Error('Invalid connection.');return {id:uid(),source:ids.get(e.source),target:ids.get(e.target)}})
  m.current=m.nodes.find(n=>n.kind==='Phase').id
- return {...m,reference:link(data.reference),category:['Tech','Fitness','Creative','Academics'].includes(data.category)?data.category:'Tech',level:clean(data.level)||'Beginner',days:num(data.days,1,365,90),hours:num(data.hours,1,30,5)}
+ return {...m,imported:!!data.imported,pdfName:clean(data.pdfName,300),reference:link(data.reference),category:['Tech','Fitness','Creative','Academics'].includes(data.category)?data.category:'Tech',level:clean(data.level)||'Beginner',days:num(data.days,1,365,90),hours:num(data.hours,1,30,5)}
 }

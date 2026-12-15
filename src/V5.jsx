@@ -61,6 +61,7 @@ export function Create(){
  {step==='start'?<><h1>Choose a blueprint</h1>
  {act('Generate with AI',()=>S('goal'),Sparkles)}
  {act('Start from scratch',()=>S('blank'),PenTool)}
+ {act('Import PDF',()=>show('pdf'),FileUp)}
  {act('Import blueprint',()=>S('import'),FileUp)}
  {act('Browse templates',()=>S('templates'),LayoutTemplate)}
  {act('Fork & Remix',()=>S('fork'),GitFork)}
@@ -68,8 +69,8 @@ export function Create(){
  <h1>What's your goal?</h1><input autoFocus placeholder="Learn Rust" value={goal} maxLength={70} onChange={e=>G(e.target.value)}/>
  {step==='goal'&&<><p>Local simulation · Uses built-in templates.</p>{templates.map(([v])=><button className="outline-btn" key={v} onClick={()=>G(v)}>{v}</button>)}</>}
  <button className="black" disabled={!goal.trim()} onClick={()=>{let m=build(goal.trim());if(step==='blank'){m.nodes=[{...m.nodes[0],title:'First phase'}];m.edges=[];m.current=m.nodes[0].id}preview(m)}}>Continue</button>{back('start')}</>:step==='import'?<>
- <h1>Import blueprint</h1><p>Use your own Questline JSON, Markdown, plain outline or CSV with Phase,Quest,Resource headers.</p>
- <input type="file" accept=".json,.csv,.txt,.md" onChange={async e=>{let f=e.target.files[0];if(f){if(f.size>500000)return E('File too large. Limit 500 KB.');O(await f.text());E('')}}}/>
+ <h1>Import blueprint</h1><p>Choose a PDF, Questline JSON, Markdown, plain outline or CSV with Phase,Quest,Resource headers.</p>
+ <input type="file" accept=".pdf,.json,.csv,.txt,.md" onChange={async e=>{let f=e.target.files[0];if(f){if(/\.pdf$/i.test(f.name)||f.type==='application/pdf')return set({dialog:'pdf',pdfFile:f});if(f.size>500000)return E('File too large. Limit 500 KB.');O(await f.text());E('')}}}/>
  <textarea rows={6} placeholder={'# Learn Python\n## Basics\n- Write a loop\n- Build a calculator\nBoss: Ship a small app'} value={outline} onChange={e=>O(e.target.value)}/>
  <label>roadmap.sh reference · Optional<input placeholder="https://roadmap.sh/backend" value={ref} onChange={e=>R(e.target.value.trim())}/></label><p>Links are saved as study resources. Paste your own outline above to create tasks.</p>
  {error&&<b role="alert">{error}</b>}<button className="black" onClick={read}>Preview blueprint</button>{back('start')}</>:step==='fork'||step==='templates'?<>
@@ -154,6 +155,7 @@ export function Hub(){
  </>:d==='pick'||d==='byID'?<Picker byID={d==='byID'} people={people} invite={invite}/>:d==='options'?<>
  <h1>Questline settings</h1>
  {act('Play mode & members',()=>show('group'),Users)}
+ {act('Import PDF',()=>show('pdf'),FileUp)}
  {act('Import blueprint',()=>show('import'),FileUp)}
  {act('Export blueprint · JSON',()=>download(m))}
  {act('Save as template',()=>{save({templates:[blueprint(m),...g.templates]});done('Template saved')})}
