@@ -1,3 +1,4 @@
+import {inboxCount,matchesPlayer,playerId} from './store/profile'
 import {Lobby,Picker,ModeGrid,ProfileCard,Comparison,ArenaRace} from './Lobby'
 import {useState,useEffect} from 'react'
 import {Users,ChevronDown,Plus,ArrowUpRight,ScrollText,Ellipsis,ArrowRight,UserRound,FileUp,GitFork,Sparkles,LayoutTemplate,PenTool,Check} from 'lucide-react'
@@ -97,8 +98,8 @@ function download(m){
 }
 function Copy({value,label}){const [status,S]=useState('')
  return <><button className="outline-btn" onClick={async()=>{try{await navigator.clipboard.writeText(value);S('Copied')}catch{S('manual')}}}>{status==='Copied'?status:label}</button>{status==='manual'&&<input readOnly onFocus={e=>e.target.select()} value={value}/>}</>}
-export function Badge(){const {game:g}=useGame(),n=g.requests.length+g.invites.length
- return <button className="vaction" onClick={()=>show('friends')}><b>Friends {n?'· '+n:''}</b><ArrowUpRight/></button>}
+export function Badge(){const {game:g}=useGame(),n=inboxCount(g)
+ return <button className="vaction" onClick={()=>state().set({page:'Profile',profileTab:'Friends',selected:''})}><b>Friends {g.allowInvites&&n?'· '+n:''}</b><ArrowUpRight/></button>}
 export function Hub(){
  const {game:g,save,set,notify,dialog:d,player:name}=useGame(),t=g.squad,m=active(g),solo=t.mode==='Solo',owner=t.owner==='You'
  const [q,Q]=useState(''),[config,C]=useState(()=>name==='Custom'?changeMode(t,'Custom'):t),[error,E]=useState(''),[tab,H]=useState(name==='Invites'?'Invites':name==='Find'?'Find':'Friends'),[next,N]=useState(''),[lookup,L]=useState(null)
@@ -215,8 +216,8 @@ export function Hub(){
  {g.sent.map(v=><button className="outline-btn" key={v} onClick={()=>save({friends:[...g.friends,v],sent:g.sent.filter(x=>x!==v)})}>Simulate {v} accepting</button>)}
  {g.applied.map(v=><button className="outline-btn" key={v} onClick={()=>save({invites:[...new Set([...g.invites,v])],applied:g.applied.filter(x=>x!==v)})}>Simulate approval · {find(v)?.name}</button>)}
  {!g.requests.length&&!g.invites.length&&!g.sent.length&&!g.applied.length&&<p>All caught up.</p>}
- </>:<><input value={q} onChange={e=>Q(e.target.value)} placeholder="Search name or @handle"/>
- {(tab==='Blocked'?g.blocked:tab==='Friends'?g.friends:people.filter(n=>!g.blocked.includes(n))).filter(v=>v.toLowerCase().includes(q.toLowerCase().replace(/^@/,''))).slice(0,30).map(v=><button key={v} className="vaction" onClick={()=>show('player',v)}>{v}<code>@{v.toLowerCase()} ↗</code></button>)}</>}
+ </>:<><input value={q} onChange={e=>Q(e.target.value)} placeholder="Search name or player ID"/>
+ {(tab==='Blocked'?g.blocked:tab==='Friends'?g.friends:people.filter(n=>!g.blocked.includes(n))).filter(v=>matchesPlayer(v,q)).slice(0,30).map(v=><button key={v} className="vaction" onClick={()=>show('player',v)}>{v}<code>@{v.toLowerCase()} · {playerId(v)} ↗</code></button>)}</>}
  </>:d==='player'?<ProfileCard name={name} friend={friend} blocked={blocked} invite={invite} challenge={()=>{if(solo)return invite(name);const copy=parse(JSON.stringify(blueprint(m))),a=team('Duo','Duo · '+name,{pending:[name]});copy.title+=' · Duo';save({maps:[...g.maps,copy],active:g.maps.length,teams:{...g.teams,[copy.id]:a}});set({selected:'',jump:undefined});show('invite')}}>
  {friend&&act('Remove friend',()=>save({friends:g.friends.filter(x=>x!==name)}))}
  {t.members.some(x=>x.name===name)?owner&&<>
@@ -234,7 +235,7 @@ export function Hub(){
  <button className="black" onClick={()=>{
  const without=list=>list.filter(x=>x!==name)
  if(d==='report')save({reports:[...g.reports,{name,text:q}]})
- if(d==='block')save({blocked:[...g.blocked,name],friends:without(g.friends),sent:without(g.sent),requests:without(g.requests),squad:{...t,pending:without(t.pending)}})
+ if(d==='block')save({profile:{...g.profile,approved:without(g.profile.approved),messageRequests:g.profile.messageRequests.filter(m=>m.author!==name)},blocked:[...g.blocked,name],friends:without(g.friends),sent:without(g.sent),requests:without(g.requests),squad:{...t,pending:without(t.pending)}})
  if(d==='remove')patch({members:t.members.filter(x=>x.name!==name),editors:without(t.editors)})
  if(d==='transfer')patch({owner:name})
  done('Saved locally')
@@ -260,6 +261,6 @@ function Discover(){
 }
 export {ArenaRace as Arena,travel,msg,pushTeam,Tabs,Discover}
 export function Notice(){
- const {game:g}=useGame(),n=g.requests.length+g.invites.length
- return <button className="vnotice" title="Friends & invitations" aria-label="Friends and invitations" onClick={()=>show('friends',n?'Invites':'')}><Users/>{n>0&&g.allowInvites&&<b>{n}</b>}</button>
+ const {game:g}=useGame(),n=inboxCount(g)
+ return <button className="vnotice" title="Friends & invitations" aria-label="Friends and invitations" onClick={()=>state().set({page:'Profile',profileTab:n?'Inbox':'Friends',selected:''})}><Users/>{n>0&&g.allowInvites&&<b>{n}</b>}</button>
 }

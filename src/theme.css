@@ -1,0 +1,106 @@
+/* Use opaque surfaces even when the standalone app is embedded in a dark viewer. */
+:root {
+  color-scheme: light;
+  --card: #fff;
+  --muted: #625f59;
+  --accent-ink: var(--accent-dark);
+  --accent-on-ink: var(--accent-light);
+  --accent-tint: color-mix(in srgb, var(--accent) 15%, var(--card));
+}
+:root[data-theme=Dark] {
+  color-scheme: dark;
+  --color-paper: #181918;
+  --color-parchment: #313330;
+  --color-ink: #f5f3ec;
+  --color-stone: #494b47;
+  --color-charcoal: #d0ccc1;
+  --color-slate: #b6b4ab;
+  --card: #222421;
+  --muted: #bcbcb3;
+  --accent-ink: var(--accent-light);
+  --accent-on-ink: var(--accent-dark);
+}
+:root, [data-accent=Gold] {
+  --accent: #c9a24b;
+  --accent-dark: #805706;
+  --accent-light: #f1cb74;
+}
+[data-accent=Sage] {
+  --accent: #63ab88;
+  --accent-dark: #216448;
+  --accent-light: #88d9b0;
+}
+[data-accent=Blue] {
+  --accent: #6398eb;
+  --accent-dark: #2659ac;
+  --accent-light: #99c3ff;
+}
+[data-accent=Rose] {
+  --accent: #de7593;
+  --accent-dark: #a13458;
+  --accent-light: #ffafc4;
+}
+body, #root {
+  min-height: 100dvh;
+  background-color: var(--paper);
+  color: var(--ink);
+}
+#root > header, #root > nav.bottom {
+  background-color: var(--paper);
+  color: var(--ink);
+}
+:root[data-theme=Dark] :is(.brand img,.hud .laurel) {filter:invert(1);mix-blend-mode:screen}
+:root[data-theme=Dark] .ripple-canvas {opacity:.4}
+:root[data-theme=Dark] .milestone {background-image:none;color:var(--ink)}
+:root[data-theme=Dark] .current .phase-face code {background:var(--paper);color:var(--ink)}
+option {background:var(--card);color:var(--ink)}
+:root[data-motion=off] *, :root[data-motion=off] *::before,:root[data-motion=off] *::after {
+  animation:none!important;transition:none!important;scroll-behavior:auto!important;
+}
+
+input,textarea,select {accent-color:var(--accent-ink)}
+:is(button,a,input,select,textarea,summary):focus-visible {outline-color:var(--accent-ink)}
+::selection {background:var(--accent-ink);color:var(--paper)}
+.nav-count,.vnotice b,.profile-tabs code,.unread,
+:is(.filters,.vtabs,.profile-filters,.thread-strip) button[aria-pressed=true],
+:is(.filters,.vtabs,.profile-filters,.thread-strip) button[aria-pressed=true]:hover:not(:disabled),
+.chat-input .send-button:not(:disabled) {
+  background:var(--accent-ink);
+  color:var(--paper);
+}
+.chats-list>button[aria-current=true] {background:var(--accent-tint);box-shadow:inset 3px 0 var(--accent-ink)}
+.hud .meter i,.isMe .meter i,.inspector .meter i,.reward .meter i {background:var(--accent-ink)}
+.hud .boost svg,.hud>button:last-child>svg,.badge-row:enabled>svg:first-child,.trophy svg {color:var(--accent-ink)}
+.current .phase-meter i {background:var(--accent-on-ink)}
+.tick[aria-checked=true],.tick[aria-checked=true]:hover {
+  color:var(--paper);
+  border-color:var(--accent-ink);
+  background:var(--accent-ink);
+}
+
+/* Native radio controls keep keyboard navigation and checked state in sync. */
+.appearance-options {display:grid;gap:10px;border:0;min-width:0;padding:0}
+.appearance-options legend {margin-bottom:8px;font-weight:650}
+.appearance-options .choices {display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px}
+.appearance-options .choice {
+  position:relative;display:flex;flex-direction:column;align-items:center;
+  gap:8px;border:1px solid var(--line);border-radius:12px;
+  background:var(--paper);padding:13px 2px;cursor:pointer;
+}
+.choice input {position:absolute;opacity:0;inset:0;width:100%;height:100%;cursor:pointer;margin:0}
+.choice:has(input:checked) {
+  background:var(--accent-tint);
+  border-color:var(--accent-ink);
+  box-shadow:inset 0 0 0 1px var(--accent-ink);
+  color:var(--accent-ink);
+}
+.choice:hover {border-color:var(--accent-ink)}
+.choice:has(input:focus-visible) {outline:2px solid var(--ink);outline-offset:3px}
+.choice .swatch {
+  display:grid;place-items:center;width:32px;height:32px;border-radius:50%;
+  background:var(--accent);color:#111;box-shadow:inset 0 0 0 1px #1112;
+}
+.choice .swatch svg {stroke-width:3}
+
+.appearance-options + .appearance-options {margin-top:6px}
+@media(max-width:380px) {.appearance-options .choices {gap:5px}}

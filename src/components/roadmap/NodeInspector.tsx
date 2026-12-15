@@ -187,9 +187,9 @@ export function NodeInspector() {
               (m.nodes.filter((n) => n.done).length * 100) / m.nodes.length
             }
           />
-          <button className="black" onClick={() => set({ dialog: 'focus' })}>
+          {g.profile.timer && <button className="black" onClick={() => set({ dialog: 'focus' })}>
             <Timer/>Start Focus
-          </button>
+          </button>}
         </>
       )}
     </aside>

@@ -5,20 +5,7 @@ import { create } from 'zustand'
 import {complete, taskById, phaseOf} from '../components/map/tasks'
 import { initial, day } from '../data/mockData'
 import type { Game, Page, Proof, Roadmap, SkillNode } from '../types/game'
-export const weight = (d: number) =>
-  d <= 5
-    ? 4 * d
-    : d <= 10
-      ? 45
-      : d <= 15
-        ? 75
-        : d <= 20
-          ? 90 + 2 * (d - 16)
-          : 100
-export const form = (d: number) =>
-  ['Light', 'Normal', 'Round', 'Plump', 'Chubby', 'Sleep-Off'][
-    d === 0 ? 0 : Math.min(5, Math.ceil(d / 5))
-  ]
+import { awardProfile, newProfile, type Profile } from './profile'
 export const tiers = [
   'Gold II',
   'Gold I',
@@ -33,6 +20,9 @@ export const tiers = [
 export const rank = (xp: number) => tiers[Math.min(8, Math.floor(xp / 1200))]
 export const multiplier = (s: number) => (s >= 7 ? 1.25 : 1)
 interface Store {
+  typingFrom?: string
+  profileTab?: 'Overview' | 'Friends' | 'Inbox' | 'Cat Studio'
+  updateProfile: (change: Partial<Profile>) => void
   arenaTab?:string;player?:string;chatOpen?:number;
   qRequest?:{kind:string;id:string;map:string}|null
   game: Game
@@ -52,11 +42,11 @@ interface Store {
   reset: () => void
   roll: () => void
 }
-const key = 'questline.v5.1'
+const key = 'questline.v5.2'
 function load() {
   try {
-    const stored=JSON.parse(localStorage.getItem(key)||localStorage.getItem('questline.v5')||localStorage.getItem('questline.v2')||'null')
-    if(stored)return stored
+    const stored=JSON.parse(localStorage.getItem(key)||localStorage.getItem('questline.v5.1')||localStorage.getItem('questline.v5')||localStorage.getItem('questline.v2')||'null')
+    if(stored)return {...stored,profile:stored.profile ?? newProfile()}
     const fresh=start(upgrade(initial())),t=team()
     return {...fresh,squad:t,teams:{[fresh.maps[0].id]:t}}
   } catch {
@@ -74,6 +64,7 @@ export const useGame = create<Store>((raw, get) => {
   toast: '',
   wiggle: '',
   set,
+  updateProfile: change => get().save({ profile: {...get().game.profile,...change} }),
   save: (s) => set({ game: { ...get().game, ...s } }),
   map: (s) => {if(canEdit(get().game))studioChange(s,undefined)}, patch: (id,data)=>{if(get().page!=='Studio'||canEdit(get().game))studioPatch(id,data)},
   notify: (text) => {
@@ -100,7 +91,20 @@ export const useGame = create<Store>((raw, get) => {
   finish: (id,proof,step)=>{
  const m=get().game.maps[get().game.active]
  if(m.paused||m.start&&new Date(m.start+'T00:00:00')>new Date())return get().notify(m.paused?'Resume this Questline in map settings':'Starts '+m.start)
+ const before = get().game.xp
  toggleTask(get,set,id,proof,step)
+ if (get().game.xp > before && get().game.profile.sounds && window.AudioContext) {
+   const audio = new AudioContext()
+   const note = audio.createOscillator()
+   const gain = audio.createGain()
+   note.connect(gain).connect(audio.destination)
+   gain.gain.setValueAtTime(.07,audio.currentTime)
+   gain.gain.exponentialRampToValueAtTime(.001,audio.currentTime+.3)
+   note.frequency.value=660
+   note.onended=()=>void audio.close()
+   note.start()
+   note.stop(audio.currentTime+.3)
+ }
  },
   friend: () => {
     const { game: g, save, notify } = get(),
@@ -140,7 +144,9 @@ export const useGame = create<Store>((raw, get) => {
   },
   reset: () =>
     set({
-      game: start(upgrade(initial())),
+      game: awardProfile(start(upgrade(initial()))),
+      profileTab: 'Overview',
+      typingFrom: undefined,
       selected: '',
       dialog: '',
       jump: undefined,
@@ -164,5 +170,7 @@ function ensureSocial() {
 ensureSocial()
 useGame.subscribe(ensureSocial)
 useGame.getState().roll()
+const boot = useGame.getState()
+boot.set({game: awardProfile({...boot.game})})
 window.setInterval(() => useGame.getState().roll(), 30000)
 export const active = (g: Game) => g.maps[g.active]

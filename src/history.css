@@ -5,9 +5,9 @@
 .q-link button{font-size:12px;text-decoration:underline;text-underline-offset:3px;padding:3px}
 .q-confirm .row{justify-content:flex-end;gap:10px}
 .q-confirm strong{overflow-wrap:anywhere}.q-confirm p{font-size:14px;line-height:1.5}
-.editing .react-flow__edge:hover .react-flow__edge-path{stroke:#af8222!important;stroke-width:3.5!important}
+.editing .react-flow__edge:hover .react-flow__edge-path{stroke:var(--accent-ink)!important;stroke-width:3.5!important}
 .editing .react-flow__edge{cursor:pointer}
-.tick[aria-checked=true]:hover{background:#555}
+
 
 .tools .studio-history{padding-inline:5px;min-width:30px}
 .tools .studio-history:disabled{opacity:.29;cursor:default}
@@ -25,4 +25,4 @@
 @keyframes q-dream{0%{opacity:0;transform:translate(0,0) scale(.62)}25%{opacity:.9}68%{opacity:.65}100%{opacity:0;transform:translate(1.55em,-1.6em) rotate(14deg) scale(1.15)}}
 }
 
-.q-sleep{max-width:100%}.cat-tag .q-sleep{border:none;padding:0;background:none}.journey .phase-face:focus-visible{outline:2px solid #ba9239;outline-offset:4px}
+.q-sleep{max-width:100%}.cat-tag .q-sleep{border:none;padding:0;background:none}.journey .phase-face:focus-visible{outline:2px solid var(--accent-ink);outline-offset:4px}

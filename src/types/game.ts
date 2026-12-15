@@ -8,5 +8,9 @@ export interface Member extends CatState{name:string;xp:number;spot:number}
 export interface Squad {mode:string;code:string;muted:boolean;shared:boolean;name:string;members:Member[]}
 export interface Proof {time?:number;road?:string;gain?:number;name:string;title:string;detail:string;image?:string;respect:number}
 export interface Season {xp:number;daily:number;day:number;streak:number;sprint:boolean}
-export interface Game extends CatState,Season {blocked:string[];friends:string[];social?:import('../data/social').Social;maps:Roadmap[];active:number;squad:Squad;proofs:Proof[];stats:Record<Category,number>;lastDay:number;messages:Record<string,string[]>}
+export interface Game extends CatState,Season {
+ activityDays?:import('../store/activity').ActivityDays
+ profile: import('../store/profile').Profile
+ requests:string[]; sent:string[]; invites:string[]; applied:string[]; allowInvites:boolean; hideCats:boolean; privacy:string; chatLog?:Record<string,import('../data/social').Thread[]>
+ blocked:string[];friends:string[];social?:import('../data/social').Social;maps:Roadmap[];active:number;squad:Squad;proofs:Proof[];stats:Record<Category,number>;lastDay:number;messages:Record<string,string[]>}
 export type Page='Map'|'Arena'|'Studio'|'Social'|'Profile'|'Squad'|'Quests'

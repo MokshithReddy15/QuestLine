@@ -1,8 +1,27 @@
 import {phaseOf,taskById,tasks} from '../components/map/tasks'
+import {awardProfile, dailyPrize} from './profile'
 import {day} from '../data/mockData'
 import {seedSocial} from '../data/social'
 
+import {changeDay} from './activity'
+
+function savedActivity(g){
+ let days={}
+ const seen=new Set()
+ for(const map of g.maps)for(const node of map.nodes){
+   for(const award of [node.award,...Object.values(node.parts??{})]){
+     if(!Number.isInteger(award?.day)||seen.has(award.key??award))continue
+     seen.add(award.key??award)
+     days=changeDay(days,award.day,award.xp,1)
+   }
+ }
+ // Older saves may include daily XP without individual completion dates.
+ if(g.daily)days[g.lastDay]={xp:g.daily,tasks:days[g.lastDay]?.tasks??0}
+ return days
+}
+
 export function upgrade(g){
+ g.activityDays??=savedActivity(g)
  const social=g.social??seedSocial(g.messages)
  if(!g.social)g.proofs.forEach((p,i)=>{
    social.interactions['proof-'+(g.proofs.length-i)]={liked:!!p.respected,comments:(p.comments||[]).map(c=>typeof c==='string'?c:(c.author||c.name||'You')+': '+c.text)}
@@ -53,11 +72,17 @@ export function toggleTask(get,set,id,proof,step){
  if(undo&&from!==base&&p&&!p.done&&(!valid||previous===from))next.current=base
  const delta=undo?-amount:amount
  const proofs=proof&&!undo?[{...proof,id:crypto.randomUUID(),time:Date.now(),road:m.title,gain:amount,kind:'boss'},...g.proofs]:g.proofs
- set({game:{...g,maps:g.maps.map((v,i)=>i===g.active?next:v),proofs,dayStart:baseline,
+ const log=g.activityDays??savedActivity(g)
+ const date=a?.day??g.lastDay
+ const activityDays=undo&&!a&&!today?log:changeDay(log,date,delta,undo?(a?-1:0):1)
+ const updated=awardProfile({...g,activityDays,maps:g.maps.map((v,i)=>i===g.active?next:v),proofs,dayStart:baseline,
   daily,xp:g.xp+delta,idleDays:restore?baseline.idleDays:undo?g.idleDays:0,
   streak:restore?baseline.streak:undo?g.streak:g.streak+Number(!g.daily),
   stats:{...g.stats,[m.category]:Math.max(0,g.stats[m.category]+delta)},
-  activity:undo?g.activity?.filter(e=>e!==old):g.activity},
+  activity:undo?g.activity?.filter(e=>e!==old):g.activity},!undo)
+ const earned=updated.profile.coins>g.profile.coins
+ const unlocked=updated.profile.badges.slice(g.profile.badges.length)
+ set({game:updated,
   jump:from===next.current?undefined:{who:'You',from,to:next.current,key:performance.now()},selected:'',dialog:'',page:'Map'})
- notify((undo?'−':'+')+amount+' XP · '+n.title+(!undo&&daily===500?' · Daily cap reached':''))
+ notify((undo?'−':'+')+amount+' XP · '+n.title+(earned?' · +'+dailyPrize+' gold coins':'')+(updated.profile.achievementAlerts && unlocked.length?' · Unlocked '+unlocked.join(', '):'')+(!undo&&daily===500?' · Daily cap reached':''))
 }

@@ -166,11 +166,11 @@ function Graph({ mobile }: { mobile: boolean }) {
       ...e,
       ...(branch ? { sourceHandle: 'branch', targetHandle: 'leaf' } : {}),
       style: {
-        stroke: solid ? '#111111' : '#777777',
+        stroke: solid ? 'var(--ink)' : 'var(--muted)',
         strokeWidth: 2,
         strokeDasharray: solid ? '' : '6 5',
       },
-      markerEnd: { type: MarkerType.ArrowClosed, color: '#333333' },
+      markerEnd: { type: MarkerType.ArrowClosed, color: 'var(--color-charcoal)' },
     }
   })
   const fit = () =>

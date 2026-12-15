@@ -1,3 +1,4 @@
+import {matchesPlayer, playerId, presence} from './store/profile'
 import {useState} from 'react'
 import {motion} from 'motion/react'
 import {Gamepad2,Check,Plus,Crown,Ellipsis,Copy,ArrowRight,ArrowUpRight,Flag,UserPlus,Users,ScrollText,X,MessageCircle,ChevronDown} from 'lucide-react'
@@ -13,7 +14,7 @@ export function openPlayer(name){
  else show('player',name)
 }
 function Portrait({p,size=36}){
- return <CatAvatar variant={p.variant} days={p.idleDays} size={size}/>
+ return <CatAvatar mine={p.me} variant={p.variant} days={p.idleDays} size={size}/>
 }
 export function ModeGrid({value,on}){
  return <div className="modeGrid">{fixed.map((v,i)=>
@@ -61,9 +62,9 @@ export function Lobby({modal=false}){
 }
 export function Picker({byID,people,invite}){
  const {game:g}=useGame(),t=g.squad,[q,Q]=useState(''),query=q.trim().toLowerCase().replace(/^@/,'')
- const available=(query?people:g.friends).filter(n=>!g.blocked.includes(n)&&!t.members.some(x=>x.name===n)&&!t.pending.includes(n)&&n.toLowerCase().includes(query)).sort((a,b)=>Number(b.toLowerCase()===query)-Number(a.toLowerCase()===query)).slice(0,12)
+ const available=(query?people:g.friends).filter(n=>!g.blocked.includes(n)&&!t.members.some(x=>x.name===n)&&!t.pending.includes(n)&&matchesPlayer(n,query)).sort((a,b)=>Number(b.toLowerCase()===query)-Number(a.toLowerCase()===query)).slice(0,12)
  return <><h1>{byID?'Invite by ID':'Invite player'}</h1>
- <input autoFocus placeholder={byID?'Enter player ID, e.g. @alex':'Find a friend or enter @ID'} aria-label="Find player by ID" value={q} onChange={e=>Q(e.target.value)}/>
+ <input autoFocus placeholder={byID?'Enter player ID, e.g. PL00000001':'Find a friend or enter @ID'} aria-label="Find player by ID" value={q} onChange={e=>Q(e.target.value)}/>
  {!query&&<small>Friends</small>}
  {available.map(name=><div key={name} className="row"><button onClick={()=>openPlayer(name)}><Portrait p={athlete(g,name)}/>{name} · @{name.toLowerCase()}</button><button className="black" onClick={()=>invite(name)}>Invite</button></div>)}
  {!available.length&&<p>{query?'No available players found. Try another ID.':'Try a player ID or share your code.'}</p>}
@@ -72,7 +73,7 @@ export function Picker({byID,people,invite}){
 export function ProfileCard({name,friend,blocked,invite,challenge,children}){
  const {game:g,save}=useGame(),p=athlete(g,name),t=g.squad,pending=g.sent.includes(name),requested=g.requests.includes(name),member=t.members.some(x=>x.name===name)
  return <>
- <div className="playerIntro"><Portrait p={p} size={72}/><div><h1>{name}</h1><code>@{name.toLowerCase()} · {p.idleDays>=21?'Sleep-Off':p.idleDays>5?'Away':'Active'}</code><p>Level {p.level} · {rank(p.xp)}</p></div></div>
+ <div className="playerIntro"><Portrait p={p} size={72}/><div><h1>{name}</h1><code>@{name.toLowerCase()} · {playerId(name)} · {presence(g,name)}</code><p>Level {p.level} · {rank(p.xp)}</p></div></div>
  {blocked?<button className="outline-btn" onClick={()=>save({blocked:g.blocked.filter(x=>x!==name)})}>Unblock</button>:<>
  <div className="playerStats">{[['Season XP',fmt(p.xp)],['Streak',p.streak+' days'],['Bosses cleared',p.bosses],['Friends rank',friend?'#'+race(g,'Friends').rows.find(x=>x.name===name)?.place:'—']].map(([k,v])=><div key={k}>{k}<b>{v}</b></div>)}</div>
  {!friend&&<button className="black" onClick={()=>save(requested?requestReply(g,name,true):{sent:pending?g.sent.filter(x=>x!==name):[...g.sent,name]})}><UserPlus/>{requested?'Accept request':pending?'Cancel request':'Add friend'}</button>}

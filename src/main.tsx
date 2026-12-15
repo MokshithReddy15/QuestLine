@@ -2,10 +2,11 @@ import {Create,Hub,show,Arena} from './V5'
 
 import {ConfirmEdit} from './store/history'
 import { createRoot } from 'react-dom/client'
-import { useState, useRef, useEffect } from 'react'
+import { useState, useRef, useEffect, useLayoutEffect } from 'react'
 import { motion, AnimatePresence, MotionConfig } from 'motion/react'
 import { X, SlidersHorizontal, PanelLeft, PanelRight } from 'lucide-react'
 import { active, useGame } from './store/useGameStore'
+import { CatAvatar } from './components/cat/CatAvatar'
 import { TopHud } from './components/hud/TopHud'
 import { RoadmapCanvas as Studio } from './components/roadmap/RoadmapCanvas'
 import { RoadmapCanvas } from './components/map/RoadmapCanvas'
@@ -25,10 +26,14 @@ import '@xyflow/react/dist/style.css'
 import './index.css'
 import './components/layout/nav.css'
 import './components/social/social.css'
+import './components/social/share.css'
 import './components/map/map.css'
 import './history.css'
 import './v5.css'
 import './lobby.css'
+import './components/profile/profile.css'
+import './components/cat/companion.css'
+import './theme.css'
 function handleLink(){
  const parts=location.hash.slice(1).split('=')
  if(['watch','join'].includes(parts[0])&&parts[1])show(parts[0],parts[1])
@@ -151,6 +156,7 @@ function Modal() {
           ))
         ) : (
           <>
+            <CatAvatar mine size={88} />
             <small>Focus session</small>
             <h1>
               {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, '0')}
@@ -180,9 +186,24 @@ function App() {
   const { game, page, dialog, toast, selected, set,qRequest } = useGame(),
     [left, L] = useState(true),
     [right, R] = useState(true)
+  const prefs = game.profile
+  useLayoutEffect(() => {
+    const media = window.matchMedia('(prefers-color-scheme: dark)')
+    function applyTheme() {
+      const data = document.documentElement.dataset
+      data.theme = prefs.theme === 'System' ? (media.matches ? 'Dark' : 'Light') : prefs.theme
+      data.accent = prefs.accent
+      data.motion = prefs.animations ? 'on' : 'off'
+      const paper = getComputedStyle(document.documentElement).getPropertyValue('--paper').trim()
+      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', paper)
+    }
+    applyTheme()
+    media.addEventListener('change', applyTheme)
+    return () => media.removeEventListener('change', applyTheme)
+  }, [prefs.theme, prefs.accent, prefs.animations])
   const map = page === 'Map' || page === 'Studio'
   return (
-    <MotionConfig reducedMotion="user">
+    <MotionConfig reducedMotion={prefs.animations ? 'user' : 'always'}>
       <TopHud />
       {map ? (
         <main className={page==='Map'?'journey':''}>

@@ -1,12 +1,23 @@
 global.window={setTimeout:()=>0,setInterval:()=>0};global.localStorage={setItem:(k,v)=>global.saved=v,getItem:()=>null}
 const assert=require('node:assert/strict')
-let b=require('esbuild').buildSync({stdin:{contents:"export * from './src/race';export * from './src/world';export * from './src/store/useGameStore';export * from './src/store/history';export * from './src/store/progress';export * from './src/components/map/tasks';export * from './src/components/social/useSocial'",resolveDir:process.cwd()},bundle:true,platform:'node',format:'cjs',write:false})
+let b=require('esbuild').buildSync({stdin:{contents:"export * from './src/store/activity';export * from './src/store/profile';export * from './src/store/inbox';export * from './src/race';export * from './src/world';export * from './src/store/useGameStore';export * from './src/store/history';export * from './src/store/progress';export * from './src/components/map/tasks';export * from './src/components/social/useSocial'",resolveDir:process.cwd()},bundle:true,platform:'node',format:'cjs',write:false})
 const mod={};new Function('module','require',b.outputFiles[0].text)(mod,require);const out=mod.exports
 const {useGame,active,tasks,studioStep,studioRemember,qRemove,upgrade,openThread,send}=out
 let s=useGame.getState,g=()=>s().game,m=()=>active(g()),f=s().finish,n=m().nodes
 assert.deepEqual(n.slice(0,4).map(p=>tasks(m(),p).filter(t=>t.done).length),[4,4,2,0])
-f(n[2].id+':2');assert(!upgrade(JSON.parse(saved)).maps[0].nodes[2].done)
+const savedDays=g().activityDays
+const year=out.activityYear({635:{xp:50,tasks:1},636:{xp:50,tasks:1},637:{xp:100,tasks:2},1000:{xp:0,tasks:1}},1000)
+assert.deepEqual([year.cells.length,year.active,year.longest,year.totalXP,year.totalTasks],[365,3,2,150,4])
+assert.equal(year.cells.at(-1).level,1)
+const dated={day:636,xp:50,key:'same'}
+const migrated=upgrade({...g(),activityDays:undefined,maps:[{nodes:[{award:dated},{parts:{a:dated}}]}]})
+assert.deepEqual(migrated.activityDays[636],{xp:50,tasks:1})
+f(n[2].id+':2')
+assert.deepEqual(JSON.parse(saved).activityDays[g().lastDay],{xp:g().daily,tasks:1})
+assert(!upgrade(JSON.parse(saved)).maps[0].nodes[2].done)
 f(n[7].id);assert.equal(m().current,n[3].id);f(n[7].id);assert.equal(m().current,n[2].id);f(n[2].id+':2');assert.equal(g().xp,840);assert.equal(g().daily,240)
+assert.deepEqual(g().activityDays,savedDays)
+console.log('Passed: activity year, streak gaps, XP cap, migration, persistence and undo')
 f(n[8].id);assert.equal(m().current,n[3].id);f(n[8].id);assert.equal(m().current,n[2].id)
 f(n[1].id+':1');assert.equal(m().current,n[1].id);f(n[1].id+':1');assert.equal(m().current,n[2].id)
 s().set({page:'Studio'});let before=m(),after=qRemove(g(),n[1].id);studioRemember(g(),after,'delete node');s().set({game:after});assert.equal(m().nodes.length,8);studioStep(false);assert.equal(m(),before);studioStep(true);assert.equal(m().nodes.length,8);studioStep(false);s().map({edges:m().edges.slice(1)});studioStep(false);assert.equal(m(),before);studioStep(true);assert.equal(m().edges.length,before.edges.length-1)
@@ -64,3 +75,68 @@ assert.equal(selectMode(trio,'Solo').dialog,'leave')
 assert.equal(selectMode(trio,'Quad').squad.limit,4)
 assert.deepEqual(selectMode(trio,'Quad').squad.members,trio.members)
 console.log('V5.1 race scale, ranks, friend requests, and group capacity checks passed')
+
+const {awardProfile, equip, wardrobe, playerId, matchesPlayer, simulateIncoming, resolveMessage, clearHistory} = out
+assert.match(g().profile.id, /^[A-Z0-9]{10}$/)
+assert.equal(matchesPlayer('Alex', playerId('Alex').toLowerCase()), true)
+assert.equal(matchesPlayer('Chloe','@chlo'), true)
+assert.equal(g().profile.coins, 50, 'undoing and repeating a quest pays only once')
+const nextDay = {...g(), lastDay:g().lastDay + 1, daily:249}
+assert.equal(awardProfile(nextDay).profile.coins,50)
+assert.equal(awardProfile({...nextDay,daily:250}).profile.coins,100)
+const bell = wardrobe.find(i => i.name === 'Sunbell')
+const bought = equip(g().profile,bell)
+assert.equal(bought.coins,0)
+assert.equal(equip(bought,bell).coins,0)
+assert.equal(equip(bought,wardrobe.find(i=>i.name==='Crown')),bought)
+assert.equal(bought.outfit.collar,'Sunbell')
+const dm = () => g().social.threads.find(t=>t.id==='Rin20')
+simulateIncoming('Rin20','message')
+assert.equal(dm(),undefined)
+s().updateProfile({messages:'Message requests'})
+simulateIncoming('Rin20','message')
+const request = g().profile.messageRequests[0]
+assert.equal(request.author,'Rin20')
+resolveMessage(request,true)
+resolveMessage(request,true)
+assert.equal(dm().items.length,1)
+s().updateProfile({messages:'Nobody'})
+simulateIncoming('Rin20','message')
+assert.equal(dm().items.length,1)
+clearHistory('Rin20')
+assert.equal(dm().items.length,0)
+assert(g().social.threads.some(t=>t.items.length))
+const maps = g().maps
+clearHistory()
+assert(g().social.threads.every(t=>!t.items.length && !t.unread))
+assert(Object.values(g().chatLog).flat().every(t=>!t.items.length))
+assert.equal(g().maps,maps)
+console.log('V5.2 daily rewards, cosmetics, player search, permissions and chat clearing passed')
+
+// Sharing a feed post must never fall back to the open conversation.
+const {shareRecipients, sharePost} = out
+const post = {...g().social.posts[0], kind:'Proof'}
+s().save({friends:['Alex','Chloe','Haru20'], blocked:['Sam'], squad:team('Trio','Study group')})
+openThread('Alex')
+const threadFor = id => g().social.threads.find(t => t.id === id)
+const original = g().social
+assert.equal(shareRecipients(g()).has('Sam'),false)
+assert.equal(shareRecipients(g()).has('Haru20'),true)
+assert.equal(threadFor('Haru20'),undefined)
+assert.equal(sharePost(post,[]),false)
+assert.equal(sharePost(post,['Chloe','Sam']),false)
+assert.equal(g().social,original)
+assert.equal(sharePost(post,['Chloe','Haru20','Squad','Chloe']),true)
+assert.equal(g().social.active,'Alex')
+assert.equal(threadFor('Alex').items.length,0)
+for(const id of ['Chloe','Haru20','Squad']){
+  const messages = threadFor(id).items
+  assert.equal(messages.length,1)
+  assert.equal(messages[0].card.postId,post.id)
+  assert.equal(messages[0].pinned,true)
+}
+assert.equal(JSON.parse(saved).social.threads.find(t=>t.id==='Haru20').items.length,1)
+assert.equal(sharePost(post,['Alex']),true)
+assert.equal(threadFor('Alex').items.length,1)
+assert.equal(threadFor('Chloe').items.length,1)
+console.log('Share picker routing, new DMs, blocked recipients and duplicate handling passed')

@@ -21,18 +21,18 @@ function Edge({a,b,vertical}:{a:Point;b:Point;vertical:boolean}){
  return <motion.path d={path} stroke="var(--ink)" strokeWidth={2.1} fill="none"/>
 }
 function Rider({point,from,name,days,variant,offset,boss}:{point:Point;from?:Point;name:string;days:number;variant:number;offset:number;boss:boolean}){
- const {wiggle}=useGame(),reduced=useReducedMotion(),flight=useMemo(()=>motionValue(from&&!reduced?0:1),[])
+ const {wiggle,game}=useGame(),reduced=useReducedMotion() || !game.profile.animations,flight=useMemo(()=>motionValue(from&&!reduced?0:1),[])
  useLayoutEffect(()=>{if(!from||reduced)return;const controls=animate(flight,1,{duration:.78,ease:'linear'});return()=>controls.stop()},[])
  const dx=()=> (from?.x.get()??point.x.get())-point.x.get()-offset,dy=()=> (from?.y.get()??point.y.get())-point.y.get()+(boss?18:0)
  const lift=()=>Math.min(165,84+Math.abs(dy())*.25)
  const x=useTransform(()=>from?(1-flight.get())*dx():0),y=useTransform(()=>from?(1-flight.get())*dy()-4*lift()*flight.get()*(1-flight.get()):0)
  const trail=useTransform(()=>`M${dx()} ${dy()} Q${dx()/2} ${dy()/2-2*lift()} 0 0`)
  return <motion.div className="perched" style={{x:point.x,y:point.y,marginLeft:offset,marginTop:boss?-80:-59}}>{from&&!reduced&&<svg className="trail" width="1" height="1"><motion.path d={trail} fill="none" stroke="currentColor" strokeWidth={3} strokeDasharray="2 7" strokeLinecap="round" initial={{opacity:1}} animate={{opacity:[1,.95,0]}} transition={{duration:1.15,times:[0,.65,1]}}/></svg>}
- <motion.div style={{x,y}} className="cat-tag nopan nodrag" role="button" tabIndex={0} aria-label={'View '+name} onClick={()=>openPlayer(name)} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openPlayer(name)}}}><span className={variant?'':'player-tag'}>{name}</span><motion.div animate={{rotate:wiggle===name?[0,-12,12,-9,9,0]:0}}><CatAvatar days={days} variant={variant} size={variant?60:72}/></motion.div></motion.div></motion.div>
+ <motion.div style={{x,y}} className="cat-tag nopan nodrag" role="button" tabIndex={0} aria-label={'View '+name} onClick={()=>openPlayer(name)} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openPlayer(name)}}}><span className={variant?'':'player-tag'}>{name}</span><motion.div animate={{rotate:wiggle===name?[0,-12,12,-9,9,0]:0}}><CatAvatar mine={name==='You'} days={days} variant={variant} size={variant?60:72}/></motion.div></motion.div></motion.div>
 }
 const readPoint=(p:Point)=>({x:p.x.get(),y:p.y.get()})
 function Journey(){
- const {game:g,set,save,jump}=useGame(),m=active(g),reduced=useReducedMotion(),api=useReactFlow()
+ const {game:g,set,save,jump}=useGame(),m=active(g),reduced=useReducedMotion() || !g.profile.animations,api=useReactFlow()
  const graph=useRef<HTMLDivElement>(null),[hostEl,setHostEl]=useState<HTMLDivElement|null>(null),[viewport,view]=useState<Viewport>(initial),[size,measure]=useState({w:0,h:0})
  const setGraphRef=useCallback((el:HTMLDivElement|null)=>{graph.current=el;setHostEl(prev=>prev===el?prev:el)},[])
  const [expandedPhaseId,expand]=useState(''),[rippleOrigin,ripple]=useState<RippleOrigin>(),before=useRef<Viewport>(initial)
