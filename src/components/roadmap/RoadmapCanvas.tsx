@@ -1,3 +1,6 @@
+import {canEdit} from '../../world'
+import {Options} from '../../V5'
+import {studioEnd,qAsk} from '../../store/history'
 import {
   ReactFlow,
   ReactFlowProvider,
@@ -128,7 +131,7 @@ const nodeTypes = { skill: Tile }
 function Graph({ mobile }: { mobile: boolean }) {
   const { game, page, selected, set, map } = useGame(),
     m = active(game),
-    edit = page === 'Studio'
+    edit = page === 'Studio' && canEdit(game)
   const { fitView, zoomIn, zoomOut, setCenter } = useReactFlow()
   const positions: Record<string, XYPosition> = {}
   const nodes = m.nodes.map((n, i) => {
@@ -206,21 +209,20 @@ function Graph({ mobile }: { mobile: boolean }) {
                     : { position: change.position },
                 )
         }}
-        onNodeDragStop={(_, n) => {
+        onNodeDragStart={()=>studioEnd()} onNodeDragStop={(_, n) => {
           useGame
             .getState()
             .patch(
               n.id,
               mobile ? { mobile: n.position } : { position: n.position },
             )
+          studioEnd()
         }}
         onConnect={(c) => {
           if (edit && c.source !== c.target) map({ edges: addEdge(c, m.edges) })
         }}
         onPaneClick={() => set({ selected: '' })}
-        onEdgeDoubleClick={(_, edge) => {
-          if (edit) map({ edges: m.edges.filter((e) => e.id !== edge.id) })
-        }}
+        onEdgeClick={(event,edge)=>{if(edit){event.stopPropagation();qAsk('edge',edge.id)}}}
         proOptions={{ hideAttribution: true }}
       >
         <ViewportPortal>
@@ -244,9 +246,9 @@ function Graph({ mobile }: { mobile: boolean }) {
         {edit ? (
           <CreativeToolbar />
         ) : (
-          <button onClick={() => set({ page: 'Studio', selected: '' })}>
+          <button onClick={() => set({ dialog:'options',player:'' })}>
             <GitFork />
-            Fork &amp; Remix
+            Duplicate to edit
           </button>
         )}
       </div>
@@ -265,6 +267,7 @@ export function RoadmapCanvas() {
   return (
     <section className="workspace">
       <div className="map-title">
+        <button className="mobileLobby" onClick={()=>set({dialog:'lobby',player:''})}>Play mode</button>
         <small>
           {page === 'Studio' ? 'Creative Space' : `${m.days}-Day Questline`}
         </small>
@@ -282,7 +285,7 @@ export function RoadmapCanvas() {
               {v.title}
             </option>
           ))}
-        </select>
+        </select><Options/>
       </div>
       <ReactFlowProvider key={m.id + mobile}>
         <Graph mobile={mobile} />

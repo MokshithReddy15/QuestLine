@@ -1,3 +1,6 @@
+import {openPlayer} from '../../Lobby'
+import {cats} from '../../world'
+import {Options} from '../../V5'
 import {useCallback,useEffect,useLayoutEffect,useMemo,useRef,useState} from 'react'
 import {ReactFlow,ReactFlowProvider,ViewportPortal,useReactFlow,type Viewport,type XYPosition} from '@xyflow/react'
 import {animate,motion,motionValue,useReducedMotion,useTransform,type MotionValue} from 'motion/react'
@@ -25,7 +28,7 @@ function Rider({point,from,name,days,variant,offset,boss}:{point:Point;from?:Poi
  const x=useTransform(()=>from?(1-flight.get())*dx():0),y=useTransform(()=>from?(1-flight.get())*dy()-4*lift()*flight.get()*(1-flight.get()):0)
  const trail=useTransform(()=>`M${dx()} ${dy()} Q${dx()/2} ${dy()/2-2*lift()} 0 0`)
  return <motion.div className="perched" style={{x:point.x,y:point.y,marginLeft:offset,marginTop:boss?-80:-59}}>{from&&!reduced&&<svg className="trail" width="1" height="1"><motion.path d={trail} fill="none" stroke="currentColor" strokeWidth={3} strokeDasharray="2 7" strokeLinecap="round" initial={{opacity:1}} animate={{opacity:[1,.95,0]}} transition={{duration:1.15,times:[0,.65,1]}}/></svg>}
- <motion.div style={{x,y}} className="cat-tag"><span className={variant?'':'player-tag'}>{name}</span><motion.div animate={{rotate:wiggle===name?[0,-12,12,-9,9,0]:0}}><CatAvatar days={days} variant={variant} size={variant?60:72}/></motion.div></motion.div></motion.div>
+ <motion.div style={{x,y}} className="cat-tag nopan nodrag" role="button" tabIndex={0} aria-label={'View '+name} onClick={()=>openPlayer(name)} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openPlayer(name)}}}><span className={variant?'':'player-tag'}>{name}</span><motion.div animate={{rotate:wiggle===name?[0,-12,12,-9,9,0]:0}}><CatAvatar days={days} variant={variant} size={variant?60:72}/></motion.div></motion.div></motion.div>
 }
 const readPoint=(p:Point)=>({x:p.x.get(),y:p.y.get()})
 function Journey(){
@@ -37,7 +40,7 @@ function Journey(){
  const current=phaseOf(m,m.current)?.id??m.current
  const base=useMemo(()=>Array.from({length:count},(_,i)=>mobile?{x:i%2?46:-46,y:i*246}:{x:i*144,y:i%2?0:220}),[mobile,count])
  const points=useMemo(()=>base.map(p=>({x:motionValue(p.x),y:motionValue(p.y)})),[base])
- const players=[{name:'You',spot:Math.max(0,nodes.findIndex(n=>n.id===current)),idleDays:g.idleDays},...g.squad.members.map(f=>({...f,spot:Math.min(f.spot,count-1)}))]
+ const players=[{name:'You',spot:Math.max(0,nodes.findIndex(n=>n.id===current)),idleDays:g.idleDays},...(cats(g) as typeof g.squad.members).map(f=>({...f,spot:Math.min(f.spot,count-1)}))]
  const move=useCallback((vp:Viewport,duration=330)=>{api.setViewport(vp,{duration:reduced?0:duration})},[api,reduced])
  const fit=useCallback((duration=0,overview=false)=>{
  const {w,h}=size;if(!w||!h)return
@@ -67,7 +70,7 @@ function Journey(){
  useEffect(()=>{function key(e:KeyboardEvent){if(e.key==='Escape'&&!useGame.getState().dialog)close()}window.addEventListener('keydown',key);return()=>window.removeEventListener('keydown',key)},[expandedPhaseId,move])
  const links=m.edges.map(e=>[nodes.findIndex(n=>n.id===e.source),nodes.findIndex(n=>n.id===e.target)]).filter(([a,b])=>a>=0&&b>=0)
  return <><RippleDotGrid origin={rippleOrigin} viewport={viewport} graph={graph} host={hostEl}/><section className="workspace">
- <div className="map-title"><small><Star/>{m.days}-Day Questline<Star/></small><h1>{m.title}</h1><select aria-label="Switch questline" value={g.active} onChange={e=>{save({active:+e.target.value});set({selected:'',jump:undefined})}}>{g.maps.map((v,i)=><option key={v.id} value={i}>{v.title}</option>)}</select></div>
+ <div className="map-title"><small><Star/>{m.paused?'Paused':m.days+'-Day Questline'}<Star/></small><h1>{m.title}</h1><select aria-label="Switch questline" value={g.active} onChange={e=>{save({active:+e.target.value});set({selected:'',jump:undefined})}}>{g.maps.map((v,i)=><option key={v.id} value={i}>{v.title}</option>)}</select><Options/></div>
  <div className="journey-flow" ref={setGraphRef}><ReactFlow nodes={[]} edges={[]} style={{background:'transparent'}} minZoom={.24} maxZoom={2} onMove={(_,vp)=>view(vp)} onPaneClick={close} zoomOnDoubleClick={false} proOptions={{hideAttribution:true}}>
  <ViewportPortal><svg width="1" height="1" className="links">{links.map(([a,b],i)=><Edge key={i} a={points[a]} b={points[b]} vertical={mobile}/>)}</svg>
  {nodes.map((node,i)=><motion.div className="waypoint nopan nodrag" key={node.id} style={{...points[i],zIndex:selected===i?30:2}}><PhaseNode node={node} index={i} expanded={selected===i} current={current===node.id} toggle={()=>toggle(i)}/></motion.div>)}

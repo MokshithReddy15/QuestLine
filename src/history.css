@@ -1,0 +1,28 @@
+.q-edit{display:grid;gap:9px;border-top:1px solid var(--line);padding-top:13px}
+.q-edit .outline-btn{margin-top:5px;font-size:13px}
+.q-link{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:12px}
+.q-link span{min-width:0;overflow-wrap:anywhere}
+.q-link button{font-size:12px;text-decoration:underline;text-underline-offset:3px;padding:3px}
+.q-confirm .row{justify-content:flex-end;gap:10px}
+.q-confirm strong{overflow-wrap:anywhere}.q-confirm p{font-size:14px;line-height:1.5}
+.editing .react-flow__edge:hover .react-flow__edge-path{stroke:#af8222!important;stroke-width:3.5!important}
+.editing .react-flow__edge{cursor:pointer}
+.tick[aria-checked=true]:hover{background:#555}
+
+.tools .studio-history{padding-inline:5px;min-width:30px}
+.tools .studio-history:disabled{opacity:.29;cursor:default}
+.tools .studio-history:not(:disabled):hover{background:var(--soft)}
+.editing .tools{max-width:calc(100% - 6px)}
+@media(max-width:1240px){.editing .tools{gap:1px;padding:4px}.editing .tools button{padding-inline:4px}.editing .tools i{margin:0 2px}}
+@media(max-width:540px){.editing .tools{flex-wrap:wrap;justify-content:center}.editing .tools button{font-size:11px;padding-inline:3px}.editing .tools i{display:none}.editing .tools .studio-history{min-width:27px}}
+.q-sleep,.cat-tag .q-sleep,.jumper .q-sleep{position:relative;display:inline-flex;flex:none;align-items:flex-end;justify-content:center;background:transparent;border:0;padding:0;margin:0;line-height:1;pointer-events:none}
+.q-sleep img{display:block;transform-origin:50% 95%}
+@media(prefers-reduced-motion:no-preference){
+.q-sleep img{animation:q-breathe 3.8s ease-in-out infinite}
+.q-sleep:before,.q-sleep:after{content:'z';position:absolute;z-index:1;left:58%;top:17%;font:600 1em/1 var(--font-mono);color:var(--ink);opacity:0;animation:q-dream 3.8s ease-out infinite}
+.q-sleep:after{animation-delay:-1.9s}
+@keyframes q-breathe{0%,100%{scale:1 1}45%{scale:1.02 1.075}}
+@keyframes q-dream{0%{opacity:0;transform:translate(0,0) scale(.62)}25%{opacity:.9}68%{opacity:.65}100%{opacity:0;transform:translate(1.55em,-1.6em) rotate(14deg) scale(1.15)}}
+}
+
+.q-sleep{max-width:100%}.cat-tag .q-sleep{border:none;padding:0;background:none}.journey .phase-face:focus-visible{outline:2px solid #ba9239;outline-offset:4px}

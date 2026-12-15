@@ -1,5 +1,16 @@
+import {openPlayer} from '../../Lobby'
+import {Side} from '../../V5'
 import {useGame} from '../../store/useGameStore'
 import {CatAvatar} from '../cat/CatAvatar'
 import {ArrowUpRight,Heart,Plus,Users,ScrollText} from 'lucide-react'
-export function Feed(){const {game:g,save}=useGame();return <div className="feed">{g.proofs.map((p,i)=><div className="proof" key={i}><div className="row"><b>{p.name}</b><button title="Respect" aria-label={'Respect '+p.name} onClick={()=>save({proofs:g.proofs.map((v,j)=>i===j?{...v,respect:v.respect+1}:v)})}><Heart/> {p.respect}</button></div><p>{p.title}</p>{p.image&&<img src={p.image} alt="Submitted proof"/>}{/^https?:\/\//i.test(p.detail)?<a href={p.detail} rel="noreferrer" target="_blank">View project <ArrowUpRight/></a>:<p className="secondary">{p.detail}</p>}</div>)}</div>}
-export function SquadPanel(){const {game:g,set,notify}=useGame();return <aside className="box squad"><div className="row"><h2><Users/>Squad</h2><code>4 / 5</code></div>{g.squad.members.map((f,i)=><div className="member" key={f.name}><CatAvatar days={f.idleDays} variant={i+1} size={43}/><div><b>{f.name}</b><p>{f.idleDays>=21?'Sleep-Off · '+f.idleDays+'d':f.idleDays>5?'Gaining weight':'Active'}</p></div><button className="outline-btn" onClick={()=>{set({wiggle:f.name});notify(`Nudged ${f.name}`);setTimeout(()=>set({wiggle:''}),700)}}>Nudge</button></div>)}<button className="outline-btn" onClick={()=>set({dialog:'invite'})}><Plus/>Race With Friends</button><div className="divider"/><div className="row"><h2><ScrollText/>Proof feed</h2><button aria-label="All proofs" onClick={()=>set({page:'Social'})}><ArrowUpRight/></button></div><Feed/></aside>}
+import {useSocial,updateSocial} from '../social/useSocial'
+export function Feed(){
+ const {posts,interactions}=useSocial()
+ return <div className="feed">{posts.filter(p=>p.kind==='Proof').map(p=>{
+ const r=interactions[p.id]??{}
+ return <div className="proof" key={p.id}><div className="row"><button onClick={()=>openPlayer(p.author)}><b>{p.author}</b></button>
+ <button title="Respect" aria-label={'Respect '+p.author} aria-pressed={!!r.liked} onClick={()=>updateSocial({interactions:{...interactions,[p.id]:{...r,liked:!r.liked}}})}><Heart fill={r.liked?'currentColor':'none'}/> {p.count+Number(!!r.liked)}</button></div>
+ <p>{p.title||p.road}</p>{p.image&&<img src={p.image} alt="Submitted proof"/>}{/^https?:[/][/]/i.test(p.text)?<a href={p.text} rel="noreferrer" target="_blank">View project <ArrowUpRight/></a>:<p className="secondary">{p.text}</p>}</div>
+ })}</div>
+}
+export function SquadPanel(){return <Side><Feed/></Side>}

@@ -1,3 +1,6 @@
+import {Create,Hub,show,Arena} from './V5'
+
+import {ConfirmEdit} from './store/history'
 import { createRoot } from 'react-dom/client'
 import { useState, useRef, useEffect } from 'react'
 import { motion, AnimatePresence, MotionConfig } from 'motion/react'
@@ -9,11 +12,11 @@ import { RoadmapCanvas } from './components/map/RoadmapCanvas'
 import { SocialView } from './components/social/SocialView'
 import { SquadPanel } from './components/squad/SquadPanel'
 import { NodeInspector } from './components/roadmap/NodeInspector'
-import { ArenaView } from './components/arena/ArenaView'
+
 import { ProfileView } from './components/profile/ProfileView'
-import { AiArchitectModal } from './components/modals/AiArchitectModal'
+
 import { BossProofModal } from './components/modals/BossProofModal'
-import { ShareInviteModal } from './components/modals/ShareInviteModal'
+
 import { SeasonRecapModal } from './components/modals/SeasonRecapModal'
 import { build } from './data/mockData'
 import '@fontsource-variable/inter/index.css'
@@ -23,6 +26,15 @@ import './index.css'
 import './components/layout/nav.css'
 import './components/social/social.css'
 import './components/map/map.css'
+import './history.css'
+import './v5.css'
+import './lobby.css'
+function handleLink(){
+ const parts=location.hash.slice(1).split('=')
+ if(['watch','join'].includes(parts[0])&&parts[1])show(parts[0],parts[1])
+}
+handleLink()
+window.addEventListener('hashchange',handleLink)
 const race = new URLSearchParams(location.search).get('race')?.slice(0, 70)
 if (race) {
   const { game: g, save } = useGame.getState()
@@ -113,11 +125,11 @@ function Modal() {
           <X />
         </button>
         {d === 'architect' ? (
-          <AiArchitectModal />
-        ) : d === 'proof' ? (
+          <Create />
+        ) : ['pick','byID','capacity','lobby','lobbyMenu','group','options','watch','mode','privacy','friends','player','expand','join','discover','leave','transfer','block','remove','report'].includes(d)?<Hub/>:d==='import'?<Create/>:d === 'proof' ? (
           <BossProofModal />
         ) : d === 'invite' ? (
-          <ShareInviteModal />
+          <Hub />
         ) : d === 'recap' ? (
           <SeasonRecapModal />
         ) : d === 'reset' ? (
@@ -165,7 +177,7 @@ function Modal() {
   )
 }
 function App() {
-  const { page, dialog, toast, selected, set } = useGame(),
+  const { game, page, dialog, toast, selected, set,qRequest } = useGame(),
     [left, L] = useState(true),
     [right, R] = useState(true)
   const map = page === 'Map' || page === 'Studio'
@@ -174,10 +186,10 @@ function App() {
       <TopHud />
       {map ? (
         <main className={page==='Map'?'journey':''}>
-          {page==='Map'?<RoadmapCanvas />:<Studio/>}
+          {page==='Map'&&active(game).nodes.some(n=>n.kind!=='Quest')?<RoadmapCanvas key={active(game).id}/>:<Studio/>}
           <button
             className="collapse-btn left"
-            aria-label="Toggle squad"
+            aria-label="Toggle left panel"
             onClick={() => L(!left)}
           >
             <PanelLeft />
@@ -204,7 +216,7 @@ function App() {
           <Demo />
         </main>
       ) : page === 'Arena' ? (
-        <ArenaView />
+        <Arena />
       ) : page === 'Profile' ? (
         <ProfileView />
       ) : page === 'Social' ? (
@@ -214,7 +226,7 @@ function App() {
           {page === 'Squad' ? <SquadPanel /> : <NodeInspector />}
         </div>
       )}
-      {dialog && <Modal />}
+      {dialog && <Modal key={dialog+useGame.getState().player}/>}{qRequest&&<ConfirmEdit request={qRequest}/>}
       <AnimatePresence>
         {toast && (
           <motion.div

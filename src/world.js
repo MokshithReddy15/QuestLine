@@ -1,0 +1,108 @@
+import {rivals,build,node} from './data/mockData'
+import {tasks,phaseOf} from './components/map/tasks'
+export const modes={Solo:1,Duo:2,Trio:3,Quad:4,Custom:20}
+export const uid=()=>crypto.randomUUID()
+export const person=name=>({name,xp:rivals.find(r=>r.name===name)?.xp??({Alex:1020,Sam:440,Chloe:720}[name]??760),spot:0,idleDays:name==='Sam'?22:1})
+export const team=(mode='Solo',name='',extra={})=>({mode,name:name.trim()||('My '+mode),members:[],owner:'You',limit:modes[mode],code:'QL-'+uid().slice(0,8).toUpperCase(),access:'Invite only',shared:true,locked:false,pending:[],muted:false,editors:[],...extra})
+export const directory=[
+ ['API Guild','Tech','Backend','QL-API','Quad','Alex','Chloe'],
+ ['Morning Miles','Fitness','Running','QL-RUN','Trio','Sam'],
+ ['Campus Coders','Tech','University','QL-SRM','Custom','Kenji20','Rin20','Haru20'],
+ ['Study Partner','Academics','Study','QL-DUO','Duo','Yuki20'],
+ ['Sketch Club','Creative','Drawing','QL-ART','Quad','Mei21','Mika20']
+].map(([name,category,topic,code,mode,...names],i)=>({...team(mode,name,{code,access:i===2?'Approval':'Public',owner:names[0],members:names.map(person),shared:i===0}),category,topic,level:['Intermediate','Beginner','Intermediate','Beginner','Advanced'][i],hours:[5,3,6,4,7][i],region:['India','Global','SRM','Global','India'][i],language:['English','English','English','Telugu','English'][i]}))
+export function start(g){
+ if(!g.teams){
+ const t=team('Quad',g.squad.name,{...g.squad,code:'QL-CLAN'})
+ g={...g,squad:t,teams:{[g.maps[g.active].id]:t},friends:['Alex','Chloe','Sam'],requests:['Haru20'],sent:[],blocked:[],reports:[],invites:['QL-RUN'],applied:[],templates:[],log:[],privacy:'Friends',hideCats:false,allowInvites:true}
+ }
+ for(const [id,a] of Object.entries(g.teams)){
+ if(a.mode==='Squad'){
+ const large=a.members.length+a.pending.length+1>4
+ g.teams[id]={...a,mode:large?'Custom':'Quad',limit:large?Math.max(5,a.members.length+a.pending.length+1):4}
+ }
+}
+return sync(null,g)
+}
+export function sync(old,g){
+ let id=g.maps[g.active].id,changed=!old||id!==old.maps[old.active].id
+ const t=changed?g.teams[id]??team():g.squad
+ if(!changed&&old.squad===t&&old.social===g.social&&old.blocked===g.blocked)return g
+ const s=g.social, prev=old?.squad,group=t.mode!=='Solo'
+ const same=prev?.code===t.code
+ const groups=s.threads.filter(x=>x.group),dms=s.threads.filter(x=>!x.group)
+ const stash={...g.chatLog}
+ if(prev&&!same&&prev.mode!=='Solo'){if(changed)stash[prev.code]=groups;else delete stash[prev.code]}
+ const saved=same||(!old&&group)?groups:stash[t.code]??[]
+ const threads=group?[{items:[],unread:0,...saved.find(x=>x.id==='Squad'),id:'Squad',group:true,title:t.name},...saved.filter(x=>x.id!=='Squad'),...dms]:dms
+ for(const f of t.members)if(!threads.some(x=>x.id===f.name))threads.push({id:f.name,title:f.name,group:false,unread:0,items:[]})
+ if(!threads.some(x=>!g.blocked.includes(x.id)))threads.push({id:'Notes',title:'Personal notes',items:[],group:false,unread:0})
+ const active=(same||!old)&&threads.some(x=>x.id===s.active&&!g.blocked.includes(x.id))?s.active:threads.find(x=>!g.blocked.includes(x.id)).id
+ return {...g,squad:t,teams:{...g.teams,[id]:t},chatLog:stash,social:{...s,threads,active,activity:same?s.activity:undefined}}
+}
+export function nearby(g){
+ let m=g.maps[g.active]
+ return rivals.filter(x=>!g.blocked.includes(x.name)&&x.category===m.category).sort((a,b)=>Math.abs(g.xp-a.xp)-Math.abs(g.xp-b.xp)).slice(0,10).map((x,i)=>({...x,spot:i%Math.max(1,m.nodes.filter(v=>v.kind==='Phase').length),idleDays:i}))
+}
+export function cats(g){
+ return g.hideCats||!g.squad.shared?[]:(g.squad.mode==='Solo'?g.rivalCats?nearby(g):[]:g.squad.members).filter(f=>!g.blocked.includes(f.name)).slice(0,4)
+}
+export const canEdit=g=>!g.squad.shared||g.squad.owner==='You'||g.squad.editors.includes('You')
+export function score(g,f){
+ const m=g.maps[g.active]
+ const list=m.nodes.filter(n=>n.kind==='Phase').flatMap(p=>tasks(m,p)).concat(m.nodes.filter(n=>n.kind==='Boss'||n.kind==='Quest'&&!phaseOf(m,n.id)))
+ const progress=f?Math.min(100,Math.round(f.xp%1200/12)):100*list.filter(t=>t.done).length/Math.max(1,list.length)
+ const consistency=f?Math.max(0,7-f.idleDays):Math.min(7,g.streak)
+ return Math.round(.7*progress+30*consistency/7)
+}
+export function blueprint(m){
+ return {format:'Questline-5',title:m.title,days:m.days,hours:m.hours,level:m.level,category:m.category,reference:m.reference,nodes:m.nodes.map(({id,kind,title,steps,prompt,xp,due,position,resource})=>({id,kind,title,steps,prompt,xp,due,position,resource})),edges:m.edges.map(({source,target})=>({source,target}))}
+}
+const clean=(x,n=90)=>typeof x==='string'?x.trim().slice(0,n):''
+const num=(x,min,max,d)=>Number.isFinite(x)?Math.min(max,Math.max(min,Math.round(x))):d
+export function link(s){try{let u=new URL(s);if(['http:','https:'].includes(u.protocol))return u.href}catch{}return ''}
+export function parse(raw){
+ const input=raw.trim()
+ if(!input||input.length>500000)throw Error('Enter an outline or a blueprint up to 500 KB.')
+ let data={title:'Imported journey',nodes:[],edges:[]}
+ if(input.startsWith('{'))data=JSON.parse(input)
+ else{
+ let last,phase
+ function add(title,kind){
+ const a=node(kind,title,78+180*(data.nodes.filter(n=>n.kind!=='Quest').length-(kind==='Quest'?1:0)),kind==='Quest'?330+100*data.edges.filter(e=>e.source===phase?.id).length:145,0,kind==='Boss'?500:50)
+ if(kind==='Quest'&&!phase)throw Error('Start with a phase heading.')
+ const from=kind==='Quest'?phase:last
+ if(from)data.edges.push({source:from.id,target:a.id})
+ if(kind!=='Quest')last=a
+ if(kind==='Phase'){phase=a;a.steps=[]}
+ data.nodes.push(a)
+ }
+ const lines=input.split(/\r?\n/).map(l=>l.trim()).filter(Boolean)
+ const csv=/^"?phase"?,/i.test(lines[0])
+ if(lines.length>300)throw Error('Use at most 300 lines.')
+ for(const line of lines.slice(csv?1:0)){
+ if(csv){
+ let [p,q,r]=line.split(/,(?=(?:[^"]*"[^"]*")*[^"]*$)/).map(x=>x.trim().replace(/^"|"$/g,'').replaceAll('""','"'))
+ if(!p||!q)throw Error('CSV needs Phase,Quest,Resource columns.')
+ if(p!==phase?.title)add(p,'Phase')
+ add(q,'Quest');data.nodes.at(-1).resource=link(r)
+ }else if(/^# /.test(line)&&lines.some(l=>/^## /.test(l)))data.title=line.slice(2)
+ else if(/^boss:/i.test(line))add(line.slice(5).trim(),'Boss')
+ else if(/^[-*+] /.test(line)){if(!phase)add('Getting started','Phase');add(line.replace(/^[-*+] (\[[ xX]\] )?/,''),'Quest')}
+ else add(line.replace(/^#+\s*/,''),'Phase')
+ }
+ for(const n of data.nodes)if(n.kind==='Phase'&&!data.edges.some(e=>e.source===n.id&&data.nodes.some(q=>q.id===e.target&&q.kind==='Quest')))n.steps=['Review '+n.title,'Practice','Verify your result']
+ }
+ if(!Array.isArray(data.nodes)||data.nodes.length>300||!data.nodes.some(n=>n?.kind==='Phase')||!Array.isArray(data.edges)||data.edges.length>900)throw Error('Include at least one phase and at most 300 nodes.')
+ const m=build(clean(data.title)||'My journey'),ids=new Map()
+ m.nodes=data.nodes.map((v,i)=>{
+ if(!['Quest','Phase','Boss'].includes(v.kind)||!clean(v.title)||!clean(v.id)||ids.has(v.id))throw Error('Check node titles, types and unique IDs.')
+ const n=node(v.kind,clean(v.title),num(v.position?.x,-50000,50000,i*175),num(v.position?.y,-50000,50000,145),num(v.due,-365,365,0),num(v.xp,0,500,50))
+ ids.set(v.id,n.id)
+ if(Array.isArray(v.steps))n.steps=v.steps.slice(0,80).map(t=>clean(t,180)).filter(Boolean)
+ return {...n,checked:n.steps.map(()=>false),prompt:clean(v.prompt,1600)||n.prompt,resource:link(v.resource)}
+ })
+ m.edges=data.edges.map(e=>{if(!ids.has(e.source)||!ids.has(e.target)||e.source===e.target)throw Error('Invalid connection.');return {id:uid(),source:ids.get(e.source),target:ids.get(e.target)}})
+ m.current=m.nodes.find(n=>n.kind==='Phase').id
+ return {...m,reference:link(data.reference),category:['Tech','Fitness','Creative','Academics'].includes(data.category)?data.category:'Tech',level:clean(data.level)||'Beginner',days:num(data.days,1,365,90),hours:num(data.hours,1,30,5)}
+}

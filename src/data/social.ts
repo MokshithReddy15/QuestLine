@@ -1,5 +1,5 @@
 export type Kind='Achievement'|'Suggestion'|'New roadmap'|'Proof'|'Update'
-export type Post={id:string;author:string;time:number;road:string;kind:Kind;text:string;title?:string;image?:string;xp?:number;count:number;squad:boolean}
+export type Post={groupCode?:string;mapId?:string;id:string;author:string;time:number;road:string;kind:Kind;text:string;title?:string;image?:string;xp?:number;count:number;squad:boolean}
 export type Reaction={liked?:boolean;saved?:boolean;comments?:string[]}
 export type MessageData={id:string;author:string;time:number;text:string;quote?:string;reaction?:string;card?:{title:string;type:string;postId?:string;proofKey?:string};pinned?:boolean}
 export type Thread={id:string;title:string;group:boolean;unread:number;items:MessageData[]}
