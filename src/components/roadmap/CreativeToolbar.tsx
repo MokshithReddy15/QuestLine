@@ -1,0 +1,4 @@
+import {useGame,active} from '../../store/useGameStore'
+import {node} from '../../data/mockData'
+import {GitFork} from 'lucide-react'
+export function CreativeToolbar(){const {game,save,set,map,notify}=useGame(),m=active(game);return <>{(['Phase','Quest','Boss'] as const).map(kind=><button key={kind} onClick={()=>{const n=node(kind,'New '+kind,Math.max(...m.nodes.map(p=>p.position.x))+180,250,0,kind==='Boss'?500:50);map({nodes:[...m.nodes,n]});set({selected:n.id});notify('Drag handles to connect. Double-click a line to remove it.')}}>+ {kind}</button>)}<button title="Fork & Remix" aria-label="Fork & Remix" onClick={()=>{save({maps:[...game.maps,{...structuredClone(m),title:m.title+' · Remix',id:crypto.randomUUID()}],active:game.maps.length});set({selected:''});notify('Editable copy saved')}}><GitFork/>Fork</button></>}

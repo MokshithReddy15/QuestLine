@@ -1,0 +1,5 @@
+import {defineConfig} from 'vite'
+import react from '@vitejs/plugin-react'
+import tailwind from '@tailwindcss/vite'
+import {VitePWA} from 'vite-plugin-pwa'
+export default defineConfig({server:{host:'0.0.0.0',port:3000,allowedHosts:['questline-app-design-c9e12f32bd3a304d.v0.build']},plugins:[react(),tailwind(),VitePWA({manifest:false,registerType:'autoUpdate',workbox:{globPatterns:['**/*.{js,css,html,woff2,ttf,json,png}']}})]})

@@ -1,0 +1,19 @@
+import type {Game, Roadmap, SkillNode, Kind,Category} from '../types/game'
+export const categories:Category[]=['Tech','Fitness','Academics','Creative']
+export const templates=[
+['Full-Stack Backend Engineer','HTTP & Web','Databases','API Architecture','Deployment','Production API','Trace a request','Design schema','Build REST API','Stage release'],
+['0 to 5K Runner','Base fitness','Intervals','Endurance','Race prep','Run 5K nonstop','Walk 20 minutes','Run 6 intervals','Jog 3 km','Test race pace'],
+['University Exam Sprint','Syllabus','Core concepts','Practice','Revision','Timed mock exam','Map the topics','Make flashcards','Solve past paper','Review mistakes']]
+export function day(){const d=new Date();return Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/86400000)}
+export function node(kind:Kind,title:string,x:number,y:number,due=0,xp=50):SkillNode{return {id:crypto.randomUUID(),kind,title,position:{x,y},xp,due,done:false,prompt:kind==='Boss'?`Show your result for ${title} and explain what changed.`:`Work on ${title} and record one concrete result.`,steps:['Review the requirements','Practice independently','Check your result'],checked:[false,false,false]}}
+export function build(goal:string,level='Intermediate',hours=5,days=90,seed=false):Roadmap{
+const index=templates.findIndex(t=>t[0]===goal);const topic=goal.replace(/^(learn|master|study|build|practice|ace|run)\s+/i,'').trim().slice(0,32)||goal
+const cat=index>=0?categories[index]:/run|fitness|gym|marathon|sport|yoga|swim/i.test(goal)?'Fitness':/exam|math|study|university|science/i.test(goal)?'Academics':/art|design|music|paint|draw|guitar|writ/i.test(goal)?'Creative':'Tech'
+const actions={Tech:['Set up','Prototype','Test','Publish'],Fitness:['Assess','Practice','Extend','Track'],Academics:['Outline','Study','Quiz','Review'],Creative:['Explore','Sketch','Refine','Present']}[cat]
+const labels=templates[index]||[goal,`${topic} basics`,'Guided practice','Solo challenge','Final review',topic,...actions.map(a=>`${a} ${topic}`)]
+const nodes:SkillNode[]=[];const edges:Roadmap['edges']=[];const connect=(a:SkillNode,b:SkillNode)=>edges.push({id:a.id+b.id,source:a.id,target:b.id})
+for(let i=0;i<5;i++){const p=node(i===4?'Boss':'Phase',labels[i+1],78+i*172,[190,132,190,132,186][i],Math.round((i+1)*days/5),i===4?500:100);p.done=seed&&i<2;nodes.push(p);if(i)connect(nodes[i-1],p)}
+for(let i=0;i<4;i++){const q=node('Quest',labels[6+i],78+i*172,i%2?305:365,seed?i-3:Math.round(i*days/5),[40,40,60,60][i]);q.prompt=`${level} · ${Math.min(90,Math.round(hours*60/5))} min session. ${q.title}. Write down a result you can repeat.`;q.steps=[`Prepare for ${q.title}`,`Practice: ${labels[1+i]}`,'Summarize what worked'];q.done=seed&&i<2;nodes.push(q);connect(nodes[i],q)}
+return {id:crypto.randomUUID(),title:goal,level,hours,days,nodes,edges,current:nodes[seed?2:0].id,category:cat}}
+export function initial():Game{return {maps:[build(templates[0][0],'Intermediate',5,90,true)],active:0,xp:840,daily:240,day:28,streak:12,idleDays:8,lastDay:day(),sprint:false,stats:{Tech:340,Fitness:120,Academics:220,Creative:160},squad:{name:'Backend Clan',members:[{name:'Alex',xp:1020,spot:3,idleDays:1},{name:'Chloe',xp:720,spot:1,idleDays:7},{name:'Sam',xp:440,spot:0,idleDays:22}]},proofs:[{name:'Alex',title:'Database Design',detail:'Normalized the schema and verified all joins.',respect:6},{name:'Chloe',title:'HTTP Fundamentals',detail:'Traced the full request lifecycle.',respect:3}],messages:{Squad:['Alex: Just cleared the database milestone!','Chloe: Who wants to review my schema?'],Alex:['Alex: Ready for the next phase?'],Chloe:['Chloe: I posted my proof.'],Sam:['Sam: Taking a short break.']}}}
+export const rivals=Array.from({length:240},(_,i)=>({name:['Kenji','Yuki','Haru','Rin','Mika','Ren','Sora','Aki','Jin','Mei'][i%10]+String(1+Math.floor(i/10)).padStart(2,'0'),xp:4100-i*17,category:categories[i%4]}))
