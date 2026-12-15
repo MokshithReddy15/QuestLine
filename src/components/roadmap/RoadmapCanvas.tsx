@@ -1,21 +1,292 @@
-import {ReactFlow,ReactFlowProvider,Handle,Position,ViewportPortal,addEdge,useReactFlow,MarkerType,type Node,type NodeProps,type XYPosition} from '@xyflow/react'
-import {useEffect,useState} from 'react'
-import {Check,Crown,Database,Layers,Cloud,CodeXml,Maximize,Minus,Plus,LockKeyhole,GitFork} from 'lucide-react'
-import {useGame,active,multiplier} from '../../store/useGameStore'
-import type {SkillNode} from '../../types/game'
-import {CatJumpOverlay} from '../cat/CatJumpOverlay'
-import {CreativeToolbar} from './CreativeToolbar'
-type Data={n:SkillNode;i:number;mobile:boolean;current:boolean;edit:boolean;selected:boolean}
-function PhaseNode({i,n}:Data){const Icon=[Layers,Database,CodeXml,Cloud][i%4];return <><Icon size={24}/><small>Phase {i+1}</small><b>{n.title}</b>{n.done&&<Check className="seal"/>}</>}
-function BossNode({n}:Data){return <div className="hex"><Crown size={25}/><small>Boss</small><b>{n.title}</b>{n.done?<Check/>:<LockKeyhole size={16}/>}</div>}
-function QuestNode({n,edit}:Data){const {finish,game}=useGame();return <><button disabled={n.done||edit} aria-label={'Complete '+n.title} className="tick nodrag" onClick={e=>{e.stopPropagation();finish(n.id)}}>{n.done&&<Check size={16}/>}</button><div><b>{n.title}</b><small>+{Math.round(n.xp*multiplier(game.streak))} XP · {n.due===0?'Today':n.due+'d'}</small></div></>}
-function Tile({data:d}:NodeProps<Node<Data>>){const {n,edit,mobile}=d;const {patch}=useGame();return <div className={`tile ${n.kind} ${d.current?'current':''} ${n.done?'done':''} ${d.selected?'picked':''}`}><Handle type="target" position={mobile?Position.Top:Position.Left}/>{n.kind==='Phase'?<PhaseNode {...d}/>:n.kind==='Quest'?<QuestNode {...d}/>:<BossNode {...d}/>}{edit&&d.selected&&<input className="inline-title nodrag" aria-label="Edit title" value={n.title} maxLength={40} onChange={e=>patch(n.id,{title:e.target.value})}/>}<Handle type="source" position={mobile?Position.Bottom:Position.Right}/><Handle type="source" id="branch" position={mobile?Position.Right:Position.Bottom}/><Handle type="target" id="leaf" position={mobile?Position.Left:Position.Top}/></div>}
-const nodeTypes={skill:Tile}
-function Graph({mobile}:{mobile:boolean}){const {game,page,selected,set,map}=useGame(),m=active(game),edit=page==='Studio';const {fitView,zoomIn,zoomOut,setCenter}=useReactFlow();const positions:Record<string,XYPosition>={}
-const nodes=m.nodes.map((n,i)=>{positions[n.id]=mobile?n.mobile??(i<5?{x:82,y:150+i*200}:i<9?{x:270,y:150+(i-5)*200}:{x:150,y:1150+(i-9)*150}):n.position;return {id:n.id,type:'skill',position:positions[n.id],data:{n,i,mobile,current:m.current===n.id,edit,selected:selected===n.id},ariaLabel:n.title}})
-const edges=m.edges.map(e=>{const target=m.nodes.find(n=>n.id===e.target)!;const branch=target.kind==='Quest'&&!e.sourceHandle;const solid=target.done||m.current===target.id;return {...e,...branch?{sourceHandle:'branch',targetHandle:'leaf'}:{},style:{stroke:solid?'#111111':'#777777',strokeWidth:2,strokeDasharray:solid?'':'6 5'},markerEnd:{type:MarkerType.ArrowClosed,color:'#333333'}}})
-const fit=()=>mobile?setCenter(175,365,{zoom:.87}):fitView({padding:.09,maxZoom:1.45,duration:200})
-useEffect(()=>{const timer=setTimeout(fit,90);return()=>clearTimeout(timer)},[m.id,mobile,m.nodes.length,edit]);
-return <div className={'graph '+(edit?'editing':'')}><ReactFlow forceColorMode="light" style={{background:'transparent'}} nodes={nodes} edges={edges} nodeOrigin={[.5,.5]} nodeTypes={nodeTypes} fitView={!mobile} fitViewOptions={{padding:.09,maxZoom:1.45}} minZoom={.22} nodesDraggable={edit} nodesConnectable={edit} deleteKeyCode={null} onNodeClick={(_,n)=>set({selected:n.id})} onNodesChange={changes=>{for(const change of changes)if(edit&&change.type==='position'&&change.position)useGame.getState().patch(change.id,mobile?{mobile:change.position}:{position:change.position})}} onNodeDragStop={(_,n)=>{useGame.getState().patch(n.id,mobile?{mobile:n.position}:{position:n.position})}} onConnect={c=>{if(edit&&c.source!==c.target)map({edges:addEdge(c,m.edges)})}} onPaneClick={()=>set({selected:''})} onEdgeDoubleClick={(_,edge)=>{if(edit)map({edges:m.edges.filter(e=>e.id!==edge.id)})}} proOptions={{hideAttribution:true}}><ViewportPortal><CatJumpOverlay positions={positions}/></ViewportPortal></ReactFlow>
-<div className="tools box"><button aria-label="Zoom out" onClick={()=>zoomOut()}><Minus/></button><button aria-label="Zoom in" onClick={()=>zoomIn()}><Plus/></button><button aria-label="Fit roadmap" onClick={()=>fitView({padding:.12,duration:300})}><Maximize/></button><i/>{edit?<CreativeToolbar/>:<button onClick={()=>set({page:'Studio',selected:''})}><GitFork/>Fork &amp; Remix</button>}</div></div>}
-export function RoadmapCanvas(){const {game,save,set,page}=useGame(),m=active(game);const [mobile,change]=useState(innerWidth<768);useEffect(()=>{const resize=()=>change(innerWidth<768);addEventListener('resize',resize);return()=>removeEventListener('resize',resize)},[]);return <section className="workspace"><div className="map-title"><small>{page==='Studio'?'Creative Space':`${m.days}-Day Questline`}</small><h1>{m.title}</h1><select aria-label="Switch questline" value={game.active} onChange={e=>{save({active:Number(e.target.value)});set({selected:''})}}>{game.maps.map((v,i)=><option key={v.id} value={i}>{v.title}</option>)}</select></div><ReactFlowProvider key={m.id+mobile}><Graph mobile={mobile}/></ReactFlowProvider></section>}
+import {
+  ReactFlow,
+  ReactFlowProvider,
+  Handle,
+  Position,
+  ViewportPortal,
+  addEdge,
+  useReactFlow,
+  MarkerType,
+  type Node,
+  type NodeProps,
+  type XYPosition,
+} from '@xyflow/react'
+import { useEffect, useState } from 'react'
+import {
+  Check,
+  Crown,
+  Database,
+  Layers,
+  Cloud,
+  CodeXml,
+  Maximize,
+  Minus,
+  Plus,
+  LockKeyhole,
+  GitFork,
+} from 'lucide-react'
+import { useGame, active, multiplier } from '../../store/useGameStore'
+import type { SkillNode } from '../../types/game'
+import { CatJumpOverlay } from '../cat/CatJumpOverlay'
+import { CreativeToolbar } from './CreativeToolbar'
+type Data = {
+  n: SkillNode
+  i: number
+  mobile: boolean
+  current: boolean
+  edit: boolean
+  selected: boolean
+}
+function PhaseNode({ i, n }: Data) {
+  const Icon = [Layers, Database, CodeXml, Cloud][i % 4]
+  return (
+    <>
+      <Icon size={24} />
+      <small>Phase {i + 1}</small>
+      <b>{n.title}</b>
+      {n.done && <Check className="seal" />}
+    </>
+  )
+}
+function BossNode({ n }: Data) {
+  return (
+    <div className="hex">
+      <Crown size={25} />
+      <small>Boss</small>
+      <b>{n.title}</b>
+      {n.done ? <Check /> : <LockKeyhole size={16} />}
+    </div>
+  )
+}
+function QuestNode({ n, edit }: Data) {
+  const { finish, game } = useGame()
+  return (
+    <>
+      <button
+        disabled={n.done || edit}
+        aria-label={'Complete ' + n.title}
+        className="tick nodrag"
+        onClick={(e) => {
+          e.stopPropagation()
+          finish(n.id)
+        }}
+      >
+        {n.done && <Check size={16} />}
+      </button>
+      <div>
+        <b>{n.title}</b>
+        <small>
+          +{Math.round(n.xp * multiplier(game.streak))} XP ·{' '}
+          {n.due === 0 ? 'Today' : n.due + 'd'}
+        </small>
+      </div>
+    </>
+  )
+}
+function Tile({ data: d }: NodeProps<Node<Data>>) {
+  const { n, edit, mobile } = d
+  const { patch } = useGame()
+  return (
+    <div
+      className={`tile ${n.kind} ${d.current ? 'current' : ''} ${n.done ? 'done' : ''} ${d.selected ? 'picked' : ''}`}
+    >
+      <Handle type="target" position={mobile ? Position.Top : Position.Left} />
+      {n.kind === 'Phase' ? (
+        <PhaseNode {...d} />
+      ) : n.kind === 'Quest' ? (
+        <QuestNode {...d} />
+      ) : (
+        <BossNode {...d} />
+      )}
+      {edit && d.selected && (
+        <input
+          className="inline-title nodrag"
+          aria-label="Edit title"
+          value={n.title}
+          maxLength={40}
+          onChange={(e) => patch(n.id, { title: e.target.value })}
+        />
+      )}
+      <Handle
+        type="source"
+        position={mobile ? Position.Bottom : Position.Right}
+      />
+      <Handle
+        type="source"
+        id="branch"
+        position={mobile ? Position.Right : Position.Bottom}
+      />
+      <Handle
+        type="target"
+        id="leaf"
+        position={mobile ? Position.Left : Position.Top}
+      />
+    </div>
+  )
+}
+const nodeTypes = { skill: Tile }
+function Graph({ mobile }: { mobile: boolean }) {
+  const { game, page, selected, set, map } = useGame(),
+    m = active(game),
+    edit = page === 'Studio'
+  const { fitView, zoomIn, zoomOut, setCenter } = useReactFlow()
+  const positions: Record<string, XYPosition> = {}
+  const nodes = m.nodes.map((n, i) => {
+    positions[n.id] = mobile
+      ? (n.mobile ??
+        (i < 5
+          ? { x: 82, y: 150 + i * 200 }
+          : i < 9
+            ? { x: 270, y: 150 + (i - 5) * 200 }
+            : { x: 150, y: 1150 + (i - 9) * 150 }))
+      : n.position
+    return {
+      id: n.id,
+      type: 'skill',
+      position: positions[n.id],
+      data: {
+        n,
+        i,
+        mobile,
+        current: m.current === n.id,
+        edit,
+        selected: selected === n.id,
+      },
+      ariaLabel: n.title,
+    }
+  })
+  const edges = m.edges.map((e) => {
+    const target = m.nodes.find((n) => n.id === e.target)!
+    const branch = target.kind === 'Quest' && !e.sourceHandle
+    const solid = target.done || m.current === target.id
+    return {
+      ...e,
+      ...(branch ? { sourceHandle: 'branch', targetHandle: 'leaf' } : {}),
+      style: {
+        stroke: solid ? '#111111' : '#777777',
+        strokeWidth: 2,
+        strokeDasharray: solid ? '' : '6 5',
+      },
+      markerEnd: { type: MarkerType.ArrowClosed, color: '#333333' },
+    }
+  })
+  const fit = () =>
+    mobile
+      ? setCenter(175, 365, { zoom: 0.87 })
+      : fitView({ padding: 0.09, maxZoom: 1.45, duration: 200 })
+  useEffect(() => {
+    const timer = setTimeout(fit, 90)
+    return () => clearTimeout(timer)
+  }, [m.id, mobile, m.nodes.length, edit])
+  return (
+    <div className={'graph ' + (edit ? 'editing' : '')}>
+      <ReactFlow
+        className="light"
+        style={{ background: 'transparent' }}
+        nodes={nodes}
+        edges={edges}
+        nodeOrigin={[0.5, 0.5]}
+        nodeTypes={nodeTypes}
+        fitView={!mobile}
+        fitViewOptions={{ padding: 0.09, maxZoom: 1.45 }}
+        minZoom={0.22}
+        nodesDraggable={edit}
+        nodesConnectable={edit}
+        deleteKeyCode={null}
+        onNodeClick={(_, n) => set({ selected: n.id })}
+        onNodesChange={(changes) => {
+          for (const change of changes)
+            if (edit && change.type === 'position' && change.position)
+              useGame
+                .getState()
+                .patch(
+                  change.id,
+                  mobile
+                    ? { mobile: change.position }
+                    : { position: change.position },
+                )
+        }}
+        onNodeDragStop={(_, n) => {
+          useGame
+            .getState()
+            .patch(
+              n.id,
+              mobile ? { mobile: n.position } : { position: n.position },
+            )
+        }}
+        onConnect={(c) => {
+          if (edit && c.source !== c.target) map({ edges: addEdge(c, m.edges) })
+        }}
+        onPaneClick={() => set({ selected: '' })}
+        onEdgeDoubleClick={(_, edge) => {
+          if (edit) map({ edges: m.edges.filter((e) => e.id !== edge.id) })
+        }}
+        proOptions={{ hideAttribution: true }}
+      >
+        <ViewportPortal>
+          <CatJumpOverlay positions={positions} />
+        </ViewportPortal>
+      </ReactFlow>
+      <div className="tools box">
+        <button aria-label="Zoom out" onClick={() => zoomOut()}>
+          <Minus />
+        </button>
+        <button aria-label="Zoom in" onClick={() => zoomIn()}>
+          <Plus />
+        </button>
+        <button
+          aria-label="Fit roadmap"
+          onClick={() => fitView({ padding: 0.12, duration: 300 })}
+        >
+          <Maximize />
+        </button>
+        <i />
+        {edit ? (
+          <CreativeToolbar />
+        ) : (
+          <button onClick={() => set({ page: 'Studio', selected: '' })}>
+            <GitFork />
+            Fork &amp; Remix
+          </button>
+        )}
+      </div>
+    </div>
+  )
+}
+export function RoadmapCanvas() {
+  const { game, save, set, page } = useGame(),
+    m = active(game)
+  const [mobile, change] = useState(innerWidth < 768)
+  useEffect(() => {
+    const resize = () => change(innerWidth < 768)
+    addEventListener('resize', resize)
+    return () => removeEventListener('resize', resize)
+  }, [])
+  return (
+    <section className="workspace">
+      <div className="map-title">
+        <small>
+          {page === 'Studio' ? 'Creative Space' : `${m.days}-Day Questline`}
+        </small>
+        <h1>{m.title}</h1>
+        <select
+          aria-label="Switch questline"
+          value={game.active}
+          onChange={(e) => {
+            save({ active: Number(e.target.value) })
+            set({ selected: '' })
+          }}
+        >
+          {game.maps.map((v, i) => (
+            <option key={v.id} value={i}>
+              {v.title}
+            </option>
+          ))}
+        </select>
+      </div>
+      <ReactFlowProvider key={m.id + mobile}>
+        <Graph mobile={mobile} />
+      </ReactFlowProvider>
+    </section>
+  )
+}

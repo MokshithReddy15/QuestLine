@@ -1,0 +1,13 @@
+import {Award,MapPinned,Lightbulb,Flame,UsersRound,ArrowUpRight} from 'lucide-react'
+import {active,rank,useGame} from '../../store/useGameStore'
+import {CatAvatar} from '../cat/CatAvatar'
+import {relative} from '../../data/social'
+import {useSocial} from './useSocial'
+export function Avatar({name,size=40,group=false}:{name:string;size?:number;group?:boolean}){const g=useGame(s=>s.game);const i=g.squad.members.findIndex(f=>f.name===name);return <span className="social-avatar" style={{width:size,height:size}}>{group?<UsersRound/>:<CatAvatar variant={i+1} days={g.squad.members[i]?.idleDays??g.idleDays} size={size*.88}/>}</span>}
+export function FriendsActivityPanel({show,chat}:{show:(id:string)=>void;chat:(name:string)=>void}){
+ const {game:g,set}=useGame(),{posts,activity}=useSocial()
+ const events=posts.filter(p=>p.author!=='You').map(p=>({id:p.id,name:p.author,time:p.time,text:p.id==='api'?'finished Boss: Deploy Live API (+500 XP)':p.id==='runner'?'started 0 to 5K Runner (90-day questline)':p.id==='tip'?'shared a resource tip on indexing':p.id==='wake'?'woke up from Sleep-Off and completed 2 quests':`posted proof for ${p.title}`,Icon:p.id==='runner'?MapPinned:p.id==='tip'?Lightbulb:p.id==='wake'?Flame:Award}))
+ if(activity) events.unshift({id:'move',name:activity.name,time:activity.time,text:'advanced to '+activity.title,Icon:MapPinned})
+ return <div className="social-rail"><section className="sheet mini-profile"><button className="row" onClick={()=>set({page:'Profile'})}><Avatar name="You" size={52}/><span><b>You</b><code>Lv. {18+Math.floor((g.xp-840)/500)} • {rank(g.xp)}</code></span><ArrowUpRight/></button><button className="my-road" onClick={()=>set({page:'Map'})}>{active(g).title}</button><div className="row"><span>Squad rank<b>#{1+g.squad.members.filter(f=>f.xp>g.xp).length}</b></span><span>Bosses cleared<b>{4+g.proofs.filter(p=>p.name==='You').length}</b></span></div></section>
+ <section className="sheet activity"><h2 className="row">Friends&apos; activity <i/></h2><div>{events.map(({id,Icon,text,name,time})=><button key={id} onClick={()=>id==='wake'||id==='move'?chat(name):show(id)}><Icon/><span><b>{name}</b> {text}<code>{relative(time)}{relative(time)!=='now'?' ago':''}</code></span></button>)}</div></section></div>
+}
