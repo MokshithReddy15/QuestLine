@@ -14,9 +14,8 @@ Turn long-term goals into visual skill maps with **Phases**, **Quests**, and **B
   - Fork any questline into an editable copy, add new Phase/Quest/Boss nodes, drag nodes to rearrange layouts, connect or remove edges, and edit node titles, base XP, and prompts.
 - **Social Hub (`src/components/social/`)**
   - Three-column community workspace with **Friends & Activity** (`FriendsActivityPanel`), a filterable/sortable **Social Feed** (`SocialFeed`, `PostComposer`, `FeedPostCard`) supporting achievements, tips, boss proof certificates, and comments, plus **Team Chat** (`TeamChatPanel`, `Conversation`, `FullscreenWhatsAppChat`) for squad and DM threads.
-- **AI Architect & Recalibration (Local Simulation)**
+- **AI Architect (Local Simulation)**
   - Generate custom 14–120 day roadmaps tailored by goal, skill level (`Beginner`, `Intermediate`, `Advanced`), and weekly hours across `Tech`, `Fitness`, `Academics`, and `Creative` categories.
-  - Use **AI Recalibrate** to redistribute overdue quests across the next 10 days without losing your streak.
 - **Daily Quests, Focus Timer & Boss Proofs**
   - Inspect nodes for step-by-step checklists and learning resource links, run a built-in 25-minute focus session timer, and submit **Boss Proofs** (image, project URL, or multi-line takeaways) to clear milestones.
   - Earn XP toward a **500 XP daily fair-play cap**, with a **1.25× streak multiplier** unlocked at 7+ consecutive days.
