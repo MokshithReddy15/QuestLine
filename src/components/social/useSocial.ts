@@ -1,3 +1,4 @@
+import { createId } from '../../lib/id'
 import {useGame} from '../../store/useGameStore'
 import type {Game} from '../../types/game'
 import type {MessageData,Post,Social,Thread} from '../../data/social'
@@ -5,7 +6,7 @@ export function updateSocial(change:Partial<Social>){const {game,save}=useGame.g
 export function updateThread(id:string,change:Partial<Thread>){const s=useGame.getState().game.social!;updateSocial({threads:s.threads.map(t=>t.id===id?{...t,...change}:t)})}
 export function openThread(id:string){const g=useGame.getState().game,s=g.social!;if(g.blocked.includes(id)||!s.threads.some(t=>t.id===id))return;updateSocial({active:id,threads:s.threads.map(t=>t.id===id?{...t,unread:0}:t)})}
 function outgoing(text: string, card?: MessageData['card'], quote?: string, quoteId?: string): MessageData {
-  return { id: crypto.randomUUID(), author: 'You', time: Date.now(), text, card, quote, quoteId, pinned: card?.type === 'Proof' }
+  return { id: createId(), author: 'You', time: Date.now(), text, card, quote, quoteId, pinned: card?.type === 'Proof' }
 }
 
 export function send(text: string, card?: MessageData['card'], quote?: string, quoteId?: string) {

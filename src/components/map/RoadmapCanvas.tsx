@@ -1,10 +1,11 @@
+// Player view of the active journey and its phases.
 import {openPlayer} from '../../Lobby'
 import {cats} from '../../world'
 import {Options} from '../../V5'
 import {useCallback,useEffect,useLayoutEffect,useMemo,useRef,useState} from 'react'
 import {ReactFlow,ReactFlowProvider,ViewportPortal,useReactFlow,type Viewport,type XYPosition} from '@xyflow/react'
 import {animate,motion,motionValue,useReducedMotion,useTransform,type MotionValue} from 'motion/react'
-import {GitFork,Maximize,Minus,Plus,Star,Users,SquareCheck} from 'lucide-react'
+import {PenTool,Maximize,Minus,Plus,Star,Users,SquareCheck} from 'lucide-react'
 import {useGame,active} from '../../store/useGameStore'
 import {RippleDotGrid,type RippleOrigin} from './RippleDotGrid'
 import {PhaseNode} from './PhaseNode'
@@ -83,7 +84,7 @@ function Journey(){
  {players.map((p,i)=>{const group=players.filter(a=>a.spot===p.spot),offset=(group.indexOf(p)-(group.length-1)/2)*Math.min(60,180/group.length),target=nodes[p.spot];const moving=jump?.who===p.name&&jump.to===target.id;const from=moving?points[nodes.findIndex(n=>n.id===jump.from)]:undefined
  return <Rider key={p.name+(moving?jump.key:'')} point={points[p.spot]} from={from} offset={offset} name={p.name} variant={i} days={p.idleDays} boss={target.kind==='Boss'}/>})}
  </ViewportPortal></ReactFlow></div>
- <div className="tools box"><button className="map-mobile" title="Squad" onClick={()=>set({page:'Squad',selected:''})}><Users/></button><button className="map-mobile" title="Today’s quests" onClick={()=>set({page:'Quests',selected:''})}><SquareCheck/></button>{m.imported&&count>4&&<select aria-label="Go to phase" className="pdf-jump" value="" onChange={e=>{const i=Number(e.target.value);expand('');const z=Math.min(1.1,size.w/310,size.h/400);move({zoom:z,x:size.w/2-base[i].x*z,y:size.h/2-base[i].y*z},280)}}><option value="" disabled>Go to phase</option>{nodes.map((n,i)=><option key={n.id} value={i}>{i+1}. {n.title}</option>)}</select>}<button aria-label="Zoom out" onClick={()=>api.zoomOut({duration:200})}><Minus/></button><button aria-label="Zoom in" onClick={()=>api.zoomIn({duration:200})}><Plus/></button><button aria-label="Fit roadmap" onClick={()=>{expand('');fit(300,true)}}><Maximize/></button><i/><button onClick={()=>set({page:'Studio',selected:''})}><GitFork/>Fork &amp; Remix</button></div>
+ <div className="tools box"><button className="map-mobile" title="Squad" onClick={()=>set({page:'Squad',selected:''})}><Users/></button><button className="map-mobile" title="Today’s quests" onClick={()=>set({page:'Quests',selected:''})}><SquareCheck/></button>{m.imported&&count>4&&<select aria-label="Go to phase" className="pdf-jump" value="" onChange={e=>{const i=Number(e.target.value);expand('');const z=Math.min(1.1,size.w/310,size.h/400);move({zoom:z,x:size.w/2-base[i].x*z,y:size.h/2-base[i].y*z},280)}}><option value="" disabled>Go to phase</option>{nodes.map((n,i)=><option key={n.id} value={i}>{i+1}. {n.title}</option>)}</select>}<button aria-label="Zoom out" onClick={()=>api.zoomOut({duration:200})}><Minus/></button><button aria-label="Zoom in" onClick={()=>api.zoomIn({duration:200})}><Plus/></button><button aria-label="Fit roadmap" onClick={()=>{expand('');fit(300,true)}}><Maximize/></button><i/><button onClick={()=>set({page:'Studio',selected:''})}><PenTool/>Edit in Studio</button></div>
  </section></>
 }
 export function RoadmapCanvas(){const id=useGame(s=>active(s.game).id);return <ReactFlowProvider key={id}><Journey/></ReactFlowProvider>}

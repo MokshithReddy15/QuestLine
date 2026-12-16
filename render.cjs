@@ -10,6 +10,7 @@ import {SocialView} from './src/components/social/SocialView'
 import {Create,Hub,Arena,Side} from './src/V5'
 import {team,person} from './src/world'
 export function test(){
+ useGame.getState().switchMode(true)
  const s=useGame.getState();Object.assign(useGame.getInitialState(),{game:s.game});const refresh=()=>Object.assign(useGame.getInitialState(),useGame.getState())
  const render=renderToStaticMarkup
  for(const profileTab of ['Overview','Friends','Inbox','Cat Studio']){

@@ -1,7 +1,8 @@
+import { createId } from './lib/id'
 import {rivals,build,node} from './data/mockData'
 import {tasks,phaseOf} from './components/map/tasks'
 export const modes={Solo:1,Duo:2,Trio:3,Quad:4,Custom:20}
-export const uid=()=>crypto.randomUUID()
+export const uid=()=>createId()
 export const person=name=>({name,xp:rivals.find(r=>r.name===name)?.xp??({Alex:1020,Sam:440,Chloe:720}[name]??760),spot:0,idleDays:name==='Sam'?22:1})
 export const team=(mode='Solo',name='',extra={})=>({mode,name:name.trim()||('My '+mode),members:[],owner:'You',limit:modes[mode],code:'QL-'+uid().slice(0,8).toUpperCase(),access:'Invite only',shared:true,locked:false,pending:[],muted:false,editors:[],...extra})
 export const directory=[
@@ -63,11 +64,18 @@ export function blueprint(m){
 const clean=(x,n=90)=>typeof x==='string'?x.trim().slice(0,n):''
 const num=(x,min,max,d)=>Number.isFinite(x)?Math.min(max,Math.max(min,Math.round(x))):d
 export function link(s){try{let u=new URL(s);if(['http:','https:'].includes(u.protocol))return u.href}catch{}return ''}
-export function parse(raw){
+export function parse(raw, {fromPdf = false} = {}){
  const input=raw.trim()
  if(!input||input.length>500000)throw Error('Enter an outline or a blueprint up to 500 KB.')
  let data={title:'Imported journey',nodes:[],edges:[]}
- if(input.startsWith('{'))data=JSON.parse(input)
+ if(input.startsWith('{') || input.startsWith('[')){
+   try { data=JSON.parse(input) }
+   catch { throw Error("This file isn't a valid Questline blueprint. Check the JSON or export it again.") }
+   if(fromPdf && !(data.format==='Questline-5' && data.imported===true && clean(data.pdfName,300))){
+     throw Error('Choose a PDF roadmap exported from Questline.')
+   }
+   data.imported=fromPdf
+ }
  else{
  let last,phase
  function add(title,kind){
@@ -96,15 +104,22 @@ export function parse(raw){
  for(const n of data.nodes)if(n.kind==='Phase'&&!data.edges.some(e=>e.source===n.id&&data.nodes.some(q=>q.id===e.target&&q.kind==='Quest')))n.steps=['Review '+n.title,'Practice','Verify your result']
  }
  if(!Array.isArray(data.nodes)||data.nodes.length>300||!data.nodes.some(n=>n?.kind==='Phase')||!Array.isArray(data.edges)||data.edges.length>900)throw Error('Include at least one phase and at most 300 nodes.')
+ if(data.title?.length>(data.imported?2000:90))throw Error('Shorten the roadmap title or restore it as a PDF blueprint.')
+ if(data.nodes.some(node=>node && (node.title?.length>(data.imported?2000:90) ||
+   node.prompt?.length>(data.imported?8000:1600) || node.steps?.length>(data.imported?5500:80) ||
+   (Array.isArray(node.steps)&&node.steps.some(step=>step?.length>(data.imported?2000:180)))))){
+   throw Error(data.imported?'A PDF task exceeds the supported title or checklist length.':'A task exceeds the blueprint limits of 90 title characters or 80 steps. For a PDF export, choose Restore PDF blueprint.')
+ }
  const m=build(clean(data.title,data.imported?2000:90)||'My journey'),ids=new Map()
  m.nodes=data.nodes.map((v,i)=>{
- if(!['Quest','Phase','Boss'].includes(v.kind)||!clean(v.title)||!clean(v.id)||ids.has(v.id))throw Error('Check node titles, types and unique IDs.')
+ if(!v||!['Quest','Phase','Boss'].includes(v.kind)||!clean(v.title)||!clean(v.id)||ids.has(v.id))throw Error('Check node titles, types and unique IDs.')
  const n=node(v.kind,clean(v.title,data.imported?2000:90),num(v.position?.x,-50000,50000,i*175),num(v.position?.y,-50000,50000,145),num(v.due,data.imported?-1000000:-365,data.imported?3000000:365,0),num(v.xp,0,500,50))
  ids.set(v.id,n.id)
+ if(v.steps!=null && (!Array.isArray(v.steps) || v.steps.some(step=>typeof step!=='string')))throw Error('Checklist steps must be a list of text items.')
  if(Array.isArray(v.steps))n.steps=v.steps.slice(0,data.imported?5500:80).map(t=>clean(t,data.imported?2000:180)).filter(Boolean)
  return {...n,checked:n.steps.map(()=>false),prompt:data.imported?clean(v.prompt,8000):clean(v.prompt,1600)||n.prompt,resource:link(v.resource),unscheduled:!!v.unscheduled,optional:!!v.optional,challenge:v.kind==='Quest'&&!!v.challenge,level:clean(v.level),source:v.source&&Number.isInteger(v.source.page)?{page:v.source.page,text:clean(v.source.text,2000)}:undefined}
  })
- m.edges=data.edges.map(e=>{if(!ids.has(e.source)||!ids.has(e.target)||e.source===e.target)throw Error('Invalid connection.');return {id:uid(),source:ids.get(e.source),target:ids.get(e.target)}})
+ m.edges=data.edges.map(e=>{if(!e||!ids.has(e.source)||!ids.has(e.target)||e.source===e.target)throw Error('Invalid connection.');return {id:uid(),source:ids.get(e.source),target:ids.get(e.target)}})
  m.current=m.nodes.find(n=>n.kind==='Phase').id
  return {...m,imported:!!data.imported,pdfName:clean(data.pdfName,300),reference:link(data.reference),category:['Tech','Fitness','Creative','Academics'].includes(data.category)?data.category:'Tech',level:clean(data.level)||'Beginner',days:num(data.days,1,365,90),hours:num(data.hours,1,30,5)}
 }

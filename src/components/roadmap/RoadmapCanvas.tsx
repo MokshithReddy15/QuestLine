@@ -1,3 +1,4 @@
+// Studio canvas for editing nodes and connections.
 import {canEdit} from '../../world'
 import {Options} from '../../V5'
 import {studioEnd,qAsk} from '../../store/history'

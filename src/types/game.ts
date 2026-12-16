@@ -9,6 +9,7 @@ export interface Squad {mode:string;code:string;muted:boolean;shared:boolean;nam
 export interface Proof {time?:number;road?:string;gain?:number;name:string;title:string;detail:string;image?:string;respect:number}
 export interface Season {xp:number;daily:number;day:number;streak:number;sprint:boolean}
 export interface Game extends CatState,Season {
+ version?:string;demo?:boolean;personal?:boolean
  activityDays?:import('../store/activity').ActivityDays
  profile: import('../store/profile').Profile
  requests:string[]; sent:string[]; invites:string[]; applied:string[]; allowInvites:boolean; hideCats:boolean; privacy:string; chatLog?:Record<string,import('../data/social').Thread[]>

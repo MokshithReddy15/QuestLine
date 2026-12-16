@@ -1,8 +1,11 @@
+import { createId } from '../lib/id'
 import type { Game } from '../types/game'
 import type { MessageData } from '../data/social'
 
 export const dailyGoal = 250
 export const dailyPrize = 50
+export const goalFor = (game: Game) => [100, 250, 400].includes(game.profile.goal) ? game.profile.goal : dailyGoal
+export const levelFor = (game: Game) => game.personal ? 1 + Math.floor(game.xp / 500) : 18 + Math.floor((game.xp - 840) / 500)
 export const wardrobe = [
   { slot: 'coat', name: 'Tuxedo', price: 0 },
   { slot: 'coat', name: 'Tabby', price: 0 },
@@ -23,10 +26,10 @@ export type Item = typeof wardrobe[number]
 export type Outfit = Record<Item['slot'], string>
 
 export function newProfile() {
-  const id = 'Q' + crypto.randomUUID().replaceAll('-', '').slice(0, 8).toUpperCase() + crypto.getRandomValues(new Uint8Array(1))[0] % 10
+  const id = 'Q' + createId().replaceAll('-', '').slice(0, 8).toUpperCase() + crypto.getRandomValues(new Uint8Array(1))[0] % 10
   return {
     id, name: 'You', username: 'player_' + id.slice(-5).toLowerCase(), bio: '', status: '',
-    title: 'Explorer', badges: ['Explorer'], banner: '', photo: '', usePhoto: false,
+    goal: dailyGoal, tourDone: true, title: 'Explorer', badges: ['Explorer'], banner: '', photo: '', usePhoto: false,
     catName: 'Mochi', coins: 0, claimedDay: -1, owned: [] as string[],
     outfit: { coat: 'Tuxedo', collar: 'No collar', accessory: 'None', effect: 'No effect' } as Outfit,
     theme: 'System', accent: 'Gold', visibility: 'Friends', online: true,
@@ -47,7 +50,7 @@ export const titles = [
 export function awardProfile(game: Game, completed = false) {
   const p = game.profile
   const badges = titles.filter(t => !p.badges.includes(t.name) && (t.name !== 'Night Owl' || completed) && t.earned(game))
-  const reward = game.daily >= dailyGoal && game.lastDay > p.claimedDay
+  const reward = game.daily >= goalFor(game) && game.lastDay > p.claimedDay
   if (!reward && !badges.length) return game
   return { ...game, profile: {
     ...p, badges: [...p.badges, ...badges.map(t => t.name)],

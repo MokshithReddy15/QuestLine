@@ -24,7 +24,7 @@ export function CatAvatar({ days = 0, size = 52, variant = 0, mine, preview, int
   const outfit = preview ?? (mine ? profile.outfit : undefined)
   if (!outfit && days >= 21) {
     return <span className="q-sleep" style={{ width: size, fontSize: size * .18 }}>
-      <img src="/cat-3.webp" alt="Sleeping cat" className="kitty"
+      <img src="./cat-3.webp" alt="Sleeping cat" className="kitty"
         width={size} height={size * .85} style={{ height: size * .85, objectFit: 'contain' }} />
     </span>
   }

@@ -692,7 +692,7 @@ export function Workspace({ doc, exit, replace }) {
     [panel, P] = useState(''),
     [tab, T] = useState('map'),
     [error, E] = useState('')
-  const { game: g, set, save, notify } = useGame()
+  const { set, addJourney, notify } = useGame()
   const group = draft.phases.find((p) => p.id === selected)
   const issue = draft.phases.filter((p) => p.review)
   const [destination, R] = useState(selected)
@@ -740,7 +740,11 @@ export function Workspace({ doc, exit, replace }) {
       if (e.key === 'Escape') cancel()
     }
     window.addEventListener('keydown', key)
-    return () => window.removeEventListener('keydown', key)
+    window.addEventListener('questline:close-pdf', cancel)
+    return () => {
+      window.removeEventListener('keydown', key)
+      window.removeEventListener('questline:close-pdf', cancel)
+    }
   })
   function select(p, q, scroll = false) {
     S(p?.id)
@@ -808,7 +812,7 @@ export function Workspace({ doc, exit, replace }) {
     try {
       const m = roadmap(draft)
       const squad = team()
-      save({ maps: [...g.maps, m], active: g.maps.length, teams: { ...g.teams, [m.id]: squad } })
+      addJourney(m, squad)
       set({ page: 'Studio', selected: '', dialog: '', pdfFile: null, jump: undefined })
       if (!useGame.getState().toast.includes('storage'))
         notify('Imported ' + draft.phases.length + ' phases · Open Map to begin')
@@ -1075,6 +1079,11 @@ export function PdfImport() {
       loaded.current?.release()
     }
   }, [])
+  useEffect(() => {
+    if (doc) return
+    window.addEventListener('questline:close-pdf', exit)
+    return () => window.removeEventListener('questline:close-pdf', exit)
+  }, [doc])
   if (doc) return <Workspace doc={doc} exit={exit} replace={reset} />
   return (
     <div

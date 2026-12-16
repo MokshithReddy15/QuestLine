@@ -22,7 +22,7 @@ async function getEngine() {
 function openWorker() {
   const url = moduleURL(workerCode)
   try {
-    const worker = new Worker(url, { type: 'module' })
+    const worker = new Worker(url, { type: import.meta.env.QUESTLINE_STANDALONE ? 'classic' : 'module' })
     return {
       worker,
       close: () => {

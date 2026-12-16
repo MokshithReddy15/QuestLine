@@ -1,3 +1,4 @@
+import {levelFor} from '../../store/profile'
 import { useState } from 'react'
 import { Award, Check, Coins, Copy, Flame, Lock, Pencil, Settings, Trophy, Zap } from 'lucide-react'
 import { categories } from '../../data/mockData'
@@ -32,7 +33,7 @@ function Overview() {
     <section className="profile-panel season-panel">
       <h2>Season progress</h2>
       <div className="profile-stats">
-        <div><Trophy /><b>{rank(g.xp)}</b><small>Rank</small></div>
+        <div><Trophy /><b>{rank(g.xp,g)}</b><small>Rank</small></div>
         <div><Zap /><b>{g.xp.toLocaleString()}</b><small>Season XP</small></div>
         <div><Flame /><b>{g.streak} days</b><small>Streak</small></div>
       </div>
@@ -51,7 +52,9 @@ function Overview() {
     </section>
     <section className="profile-panel"><h2>Skill radar</h2><Radar /></section>
     <section className="profile-panel"><h2>Trophy case</h2>
-      {['Winter · Platinum I', 'Fall · Gold III', ...g.proofs.filter(v => v.name === 'You').map(v => v.title)].map((title,i) =>
+      {!g.demo && !g.proofs.some(proof => proof.name === 'You') &&
+        <div className="empty-action">Your first boss trophy will appear here.<button className="outline-btn" onClick={() => set({page:'Map'})}>Open map</button></div>}
+      {[...(g.demo ? ['Winter · Platinum I', 'Fall · Gold III'] : []), ...g.proofs.filter(v => v.name === 'You').map(v => v.title)].map((title,i) =>
         <div key={i} className="trophy"><Trophy />{title}</div>)}
     </section>
   </div>
@@ -76,7 +79,7 @@ export function ProfileView() {
           {p.online && <i aria-label="Online" />}
         </div>
         <div className="player-name">
-          <h1>{p.name}</h1><p>@{p.username} · Lv. {18+Math.floor((g.xp-840)/500)} · {p.title}</p>
+          <h1>{p.name}</h1><p>@{p.username} · Lv. {levelFor(g)} · {p.title}</p>
           <button onClick={copy} title="Copy player ID"><code>{p.id}</code><Copy /></button>
         </div>
         <div className="profile-actions">

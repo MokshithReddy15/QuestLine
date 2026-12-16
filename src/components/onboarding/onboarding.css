@@ -1,0 +1,115 @@
+.first-run {
+  display:grid;place-items:center;min-height:100dvh;padding:clamp(16px,4vw,68px);
+  background:radial-gradient(color-mix(in srgb,var(--line) 60%,transparent) .75px,transparent 1px) 0 0/22px 22px,var(--paper);
+  outline:none;
+}
+.first-sheet {
+  position:relative;isolation:isolate;width:min(1080px,100%);min-width:0;
+  background:var(--card);border:1px solid var(--line);border-radius:24px;overflow:hidden;
+  box-shadow:0 14px 42px #281d0b0b;
+}
+.first-art {position:absolute;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
+.first-art::before {
+  content:"";position:absolute;inset:0;
+  background:url('/summit.webp') 91% center / auto 100% no-repeat;
+  mask-image:linear-gradient(to right,transparent 35%,#000 72%);
+}
+[data-theme=Dark] .first-art::before {filter:invert(1) hue-rotate(180deg);opacity:.72}
+.first-pet {position:absolute;right:16%;bottom:9%;display:grid;place-items:center;isolation:isolate}
+.first-pet::before {
+  content:"";position:absolute;inset:-38% -55% -20%;z-index:-1;
+  background:radial-gradient(ellipse,var(--paper) 5%,color-mix(in srgb,var(--paper) 86%,transparent) 34%,transparent 70%);
+}
+.first-pet::after {content:"";position:absolute;bottom:-3%;height:13%;width:88%;background:radial-gradient(ellipse,#211c1766,transparent 70%);z-index:-1}
+.first-content {position:relative;padding:40px 0 36px clamp(32px,5vw,72px);width:49%;max-width:530px;min-height:620px;display:flex;flex-direction:column;justify-content:space-between;gap:28px}
+.first-heading,.first-logo,.first-foot,.first-steps {display:flex;align-items:center;gap:9px}
+.first-heading {justify-content:space-between}
+.first-logo {font-size:24px;font-weight:750;letter-spacing:-.06em}
+.first-logo img {width:36px;border-radius:50%}
+.first-steps {color:var(--muted);font-size:12px;gap:5px}
+.first-steps code {margin-left:6px}
+.first-steps i {width:24px;height:4px;background:var(--soft);border-radius:2px}
+.first-steps i[data-filled=true] {background:var(--accent-ink)}
+.first-sheet h1 {font-size:clamp(26px,2.6vw,34px);letter-spacing:-.055em;line-height:1.1}
+.first-intro h1 {font-size:clamp(44px,4.7vw,62px);letter-spacing:-.062em;line-height:.99;font-weight:740}
+.first-intro h1 span {color:var(--accent-ink)}
+.first-intro {max-width:365px;display:grid;gap:12px}
+.first-intro p {font-size:16px;line-height:1.55;color:var(--muted);margin:10px 0 16px;max-width:340px}
+.first-intro button,.first-form>.black {min-height:48px;border-radius:10px;font-size:15px;gap:12px}
+.first-intro button.black {justify-content:space-between;padding-inline:20px}
+.first-foot {color:var(--muted);font-size:13px;overflow-wrap:anywhere}
+.first-form,.first-form>label,.first-names label {display:grid;gap:8px}
+.first-form {gap:19px}
+.first-form .appearance-options+.appearance-options {margin-top:0}
+.first-names {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.first-form input:not([type=radio]),.first-content .vstack :is(input:not([type=checkbox]),textarea,select) {
+  padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:var(--paper);width:100%;min-width:0;min-height:44px;
+}
+.first-form label {font-weight:600}
+.first-form input {font-weight:450}
+.first-form .starter-cat {padding-block:10px;gap:4px}
+.starter-cat>svg {position:absolute;top:7px;right:6px}
+.first-form [role=alert] {color:var(--accent-ink)}
+.first-content .vstack {gap:12px}
+.first-content .vaction {min-height:48px;border-radius:10px}
+.first-content .vstack h1 {margin-bottom:8px}
+.vstack .template-hint {margin-top:-9px;padding-left:12px;font-size:12px;color:var(--muted)}
+.tour-card {width:min(385px,92vw);border-radius:16px}
+@media(min-height:680px) {
+  .tour-card[data-step="0"] {margin-bottom:clamp(16px,7dvh,94px)}
+}
+@media(min-width:1024px) and (min-height:680px) {
+  .tour-card[data-step="0"][data-above=true] {margin-top:clamp(110px,20dvh,200px);margin-bottom:auto}
+}
+.tour-card article {display:grid;gap:16px;padding:24px;background:var(--card);border:1px solid var(--line)}
+.tour-card h2 {font-size:21px;text-transform:none;letter-spacing:-.04em}
+.tour-card p {line-height:1.55;color:var(--muted);margin-top:6px}
+.tour-card small {color:var(--accent-ink);overflow-wrap:anywhere}
+.tour-card::backdrop {background:#1115;backdrop-filter:none}
+.guide-highlight,.chapter .phase-face.guide-highlight {outline:3px solid var(--accent);outline-offset:3px}
+header .actions .demo-chip {border:1px solid var(--accent-ink);color:var(--accent-ink);background:var(--accent-tint);border-radius:16px;font-size:13px;padding:3px 10px}
+.local-note {font-size:12px;color:var(--muted);line-height:1.5}
+.empty-action {display:grid;gap:10px;justify-items:start;color:var(--muted);padding:10px 0;font-size:14px}
+.empty-action button {color:var(--ink)}
+.quests-heading code {white-space:nowrap}
+@media(min-width:1024px) and (max-width:1240px) {
+  .inspector .quests-heading {gap:6px}
+  .inspector .quests-heading h2 {font-size:12px;gap:5px;letter-spacing:0}
+  .inspector .quests-heading code {font-size:11px}
+}
+@media(max-width:1000px) {
+  .first-content {width:56%;padding-left:32px}
+  .first-art::before {background-position:87% center;mask-image:linear-gradient(to right,transparent 50%,#000 78%)}
+  .first-pet {right:9%}
+}
+@media(max-width:740px) {
+  .first-run {padding:14px}
+  .first-sheet {max-width:500px;border-radius:18px}
+  .first-content {width:100%;padding:20px 22px;gap:20px;min-height:0}
+  .first-art {position:relative;height:clamp(118px,19vh,180px)}
+  .first-art::before {background-position:92% center;mask-image:linear-gradient(#000 70%,transparent)}
+  .first-sheet[data-screen=welcome] .first-art {height:clamp(188px,30vh,290px)}
+  .first-pet {bottom:4%;left:13%;right:auto;transform:scale(.67);transform-origin:bottom left}
+  [data-screen=welcome] .first-pet {transform:scale(.86)}
+  .first-intro {max-width:none}
+  .first-intro h1 {font-size:clamp(40px,11vw,55px)}
+  .first-intro p {margin:2px 0 9px;font-size:15px}
+  .first-logo {font-size:20px}
+  .first-logo img {width:30px}
+  .first-form {gap:16px}
+  .first-form .choice {font-size:12px}
+  .first-content:has(.vstack) {gap:14px}
+  .first-foot {font-size:12px}
+}
+@media(max-width:440px){
+  header:has(.demo-chip) .brand {font-size:0;gap:0}
+  header .actions .demo-chip {white-space:nowrap;padding-inline:9px}
+  header .actions .black {white-space:nowrap}
+}
+@media(max-width:420px){
+  .first-content {padding:16px}
+  .first-names {grid-template-columns:1fr}
+  .starter-cat .dressed-cat {max-width:60px}
+  .first-form .choice {gap:4px}
+  .first-form .swatch {width:24px;height:24px}
+}

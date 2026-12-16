@@ -47,7 +47,10 @@ export function Friends() {
     <div className="profile-filters">{['My friends','Find players','Blocked'].map(f =>
       <button key={f} aria-pressed={filter === f} onClick={() => { choose(f); search(''); more(15) }}>{f}</button>)}</div>
     <label className="player-search"><Search /><input type="search" placeholder="Search by username or 10-character ID" aria-label="Search players" value={query} onChange={e => search(e.target.value)} /></label>
-    {!results.length && <p>{filter === 'My friends' && query ? 'No matching friends. Try Find players.' : 'No players here.'}</p>}
+    <p className="local-note">Players are simulated. Messages and invites stay on this device.</p>
+    {filter === 'My friends' && !g.friends.length ? <div className="empty-action">Find a player by username or player ID.
+      <button className="outline-btn" onClick={() => { choose('Find players'); search('') }}><UserPlus/>Add friend</button>
+    </div> : !results.length && <p>{filter === 'My friends' && query ? 'No matching friends. Try Find players.' : 'No players here.'}</p>}
     {results.slice(0,limit).map(name => {
       const sent = g.sent.includes(name)
       return <div className="friend-row" key={name}>
@@ -95,7 +98,7 @@ export function Inbox() {
       <Player name={name} />
       <button className="outline-btn" onClick={() => save({sent:g.sent.filter(v => v !== name)})}>Cancel request</button>
     </div>)}
-    <details><summary>Local demo controls</summary>
+    {g.demo && <details><summary>Local demo controls</summary>
       <div className="demo-inbox">
         <select aria-label="Simulate sender" value={sender} onChange={e => select(e.target.value)}>{players.map(n => <option key={n}>{n}</option>)}</select>
         <button className="outline-btn" onClick={() => simulateIncoming(sender,'friend')}>Simulate friend request</button>
@@ -104,6 +107,6 @@ export function Inbox() {
         {g.sent.map(name => <button key={name} onClick={() => save({friends:[...new Set([...g.friends,name])],sent:g.sent.filter(v => v !== name)})}>Simulate {name} accepting</button>)}
         {g.applied.map(code => <button key={code} onClick={() => save({invites:[...new Set([...g.invites,code])],applied:g.applied.filter(v => v !== code)})}>Simulate approval · {group(code)}</button>)}
       </div>
-    </details>
+    </details>}
   </section>
 }

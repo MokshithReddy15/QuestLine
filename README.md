@@ -1,6 +1,14 @@
-# Questline V5.3
+# Questline V5.5
 
-This separate build adds a local PDF importer to the V5.2 Questline interface. The single-file edition is in `dist/Questline-V5.3.html`. Open the file in a recent desktop browser. The app runs without a server or an API key.
+The single-file edition is in `dist/Questline-V5.5.html`. Open the file in a recent desktop browser. The app runs without a server or an API key.
+
+## First visit
+
+Choose **Start my own Questline** to name your profile and cat, pick a starter coat, set your appearance and choose a daily XP goal. Start with a template, a goal, a blank phase, a PDF or a blueprint. Creating the first roadmap saves the profile and starts a Solo journey at level 1 with zero XP. You can edit it in Studio. The first Map visit offers a short tour.
+
+Reach your daily goal of 100, 250 or 400 XP to earn 50 gold once that day. The daily XP cap is 500. Change your goal under **Profile → Settings → Appearance**. Open **Help & support** in Settings to replay the tour or read the glossary.
+
+Choose **Explore the demo** to try a sample map and local social features. The Demo button in the header returns you to your own progress or the welcome screen. Settings also lets you switch modes. Friends, messages and multiplayer interactions are simulated on this device.
 
 ## Turn a PDF into a Questline
 
@@ -27,9 +35,15 @@ The file limit is 25 MB and 60 pages. There are safeguards for long-running jobs
 
 ## Data and portability
 
-The PDF and page images stay on the device and are released when the preview closes. The map stores the file name, source snippets, page references and imported content. No uploaded PDF is included in this package. As in V5.2, the game and social features use local browser state. External resource links open only when selected.
+The PDF and page images stay on the device and are released when the preview closes. The map stores the file name, source snippets, page references and imported content. No uploaded PDF is included in this package. The game and social features use local browser state. External resource links open only when selected.
 
-The app saves to `questline.v5.3` and can load an earlier save on the same browser origin. Keep using the same browser and file location. Separate file locations and different web origins may not share storage. Export a JSON blueprint from Questline settings to move a roadmap. Blueprints do not include player progress. Clearing site data removes local saves.
+V5.5 stores personal progress in `questline.v5.5` and demo progress in `questline.v5.5.demo`. Returning players with a readable save skip setup. The app looks for V5.4, V5.3, V5.2, V5.1, V5 and V2 data on the same browser origin. It leaves older keys untouched. An unreadable save is copied to a timestamped backup before recovery. If the only copy cannot be protected, saving pauses. If another tab has changed your save, export before reloading.
+
+Proof images are stored in IndexedDB when available. **Profile → Settings → Chat & data → Export local data** downloads a snapshot including the images. A full snapshot is separate from an importable roadmap blueprint. Use **Restore PDF blueprint** in the blueprint dialog for JSON exported from a PDF roadmap.
+
+Navigation uses hashes such as `#/studio` and `#/profile/friends`. Back closes an open dialog first. The selected mode stays active when you reload the current tab. Resetting the personal profile returns to setup without importing an older save again.
+
+Keep using the same browser and file location. Separate file locations and different web origins may not share storage. Export a JSON blueprint from Questline settings to move a roadmap. Blueprints do not include player progress. Clearing site data removes local saves.
 
 ## Development
 
@@ -43,6 +57,6 @@ npm run build
 npm run standalone
 ```
 
-The dev server prints its local address. The production build writes the PWA into `dist` and clears previous build files. Run the standalone command last to recreate the portable HTML. The PDF.js engine and its module worker are bundled locally. A restrictive Content Security Policy must permit the local blob module and worker for this feature. See `PDFJS-LICENSE.txt` for the bundled PDF.js license.
+The dev server prints its local address. The production build writes the PWA into `dist` and preserves standalone editions. Run the standalone command last to recreate the portable HTML. The PDF.js engine and its module worker are bundled locally. The portable HTML bundles the reader as a classic worker for browsers that restrict module workers on local files. A restrictive Content Security Policy must permit the local blob module and worker for this feature. See `PDFJS-LICENSE.txt` for the bundled PDF.js license.
 
 The test suite exercises the previous game and social flows, generated PDFs, the reader, preview edits, Studio import, local saves, proof requirements, undo and redo, JSON export, XP and cat movement. To check your own sample files, use `node pdf-test.mjs /path/to/example.pdf`. Sample documents stay outside the source tree.

@@ -1,3 +1,4 @@
+import {levelFor} from './store/profile'
 import {nearby,person,score,modes,team} from './world'
 import {rivals} from './data/mockData'
 
@@ -8,7 +9,7 @@ export function athlete(g,name){
  const member=g.squad.members.find(v=>v.name===name)
  const p=me?{name,xp:g.xp,idleDays:g.idleDays}:member??person(name)
  const seed=[...name].reduce((sum,c)=>sum+c.charCodeAt(0),0)
- const level=me?18+Math.floor((g.xp-840)/500):({Alex:21,Chloe:16,Sam:14}[name]??Math.max(1,Math.round(p.xp/52)))
+ const level=me?levelFor(g):({Alex:21,Chloe:16,Sam:14}[name]??Math.max(1,Math.round(p.xp/52)))
  const variant=me?0:({Alex:1,Chloe:2,Sam:3}[name]??(seed%2)+1)
  return {...p,level,variant,me,streak:me?g.streak:(name==='Alex'?18:p.idleDays>5?0:seed%19+1),
  bosses:me?g.maps.reduce((a,m)=>a+m.nodes.filter(n=>(n.kind==='Boss'||n.challenge)&&n.done).length,0):(name==='Alex'?7:seed%9)}

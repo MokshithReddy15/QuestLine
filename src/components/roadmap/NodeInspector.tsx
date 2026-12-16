@@ -91,9 +91,9 @@ export function NodeInspector() {
                   <input
                     type="checkbox"
                     
-                    disabled={m.paused||!!m.start&&new Date(m.start+'T00:00:00')>new Date()} checked={n.checked[i] || n.done}
+                    disabled={n.done||m.paused||!!m.start&&new Date(m.start+'T00:00:00')>new Date()} checked={n.checked[i] || n.done}
                     onChange={() =>
-                      n.done?finish(n.id,undefined,i):patch(n.id, {
+                      patch(n.id, {
                         checked: n.steps.map((_, j) =>
                           i === j ? !n.checked[i] : n.checked[j],
                         ),
@@ -129,13 +129,18 @@ export function NodeInspector() {
         </>
       ) : (
         <>
-          <div className="row">
+          <div className="row quests-heading">
             <h2><ListChecks/>{m.imported?"Phase quests":"Today’s quests"}</h2>
             <code>
               {quests.filter((q) => q.done).length} / {quests.length}
             </code>
           </div>
           <div className="questlist">
+            {!quests.length && <div className="empty-action">
+              {m.imported ? 'No quests in this phase.' : 'No quests yet.'}
+              {canEdit(g) && (edit ? <p>Use + Quest to add a task, then connect it to a phase.</p> :
+                <button className="outline-btn" onClick={() => set({page:'Studio', selected:''})}>Add quests in Studio</button>)}
+            </div>}
             {quests.map((q) => (
               <div className="task" key={q.id}>
                 <button
@@ -189,7 +194,7 @@ export function NodeInspector() {
               <ChevronRight />
             </button>
           ) : (
-            <b>All bosses cleared</b>
+            <b>{m.nodes.some(node => node.kind === 'Boss' || node.challenge) ? 'All bosses cleared' : 'No boss challenge yet'}</b>
           )}
           <Meter
             value={

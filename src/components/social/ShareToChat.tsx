@@ -1,3 +1,4 @@
+import { ProofImage } from '../ProofImage'
 import { useEffect, useRef, useState } from 'react'
 import { Check, Search, Send, X } from 'lucide-react'
 import type { Post } from '../../data/social'
@@ -48,7 +49,7 @@ export function ShareToChat({ post, close }: { post: Post; close: () => void }) 
           <button aria-label="Close share picker" onClick={close}><X /></button>
         </div>
         <div className="share-preview">
-          {post.image ? <img src={post.image} alt="" /> : <Avatar name={post.author} size={40} />}
+          {post.image ? <ProofImage src={post.image} alt="" /> : <Avatar name={post.author} size={40} />}
           <div>
             <b>{post.author === 'You' ? game.profile.name : post.author} · {post.kind}</b>
             <p>{post.title || post.text || post.road}</p>

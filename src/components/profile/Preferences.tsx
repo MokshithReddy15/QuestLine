@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, Check, ChevronRight, Monitor, Moon, Sun, X } from 'lucide-react'
+import { Help } from '../onboarding/Guide'
+import { ExportSave } from '../Recovery'
 import { useGame } from '../../store/useGameStore'
 import { clearHistory } from '../../store/inbox'
 import { players } from './Friends'
@@ -91,25 +93,19 @@ function Storage({ close }: { close: () => void }) {
   const [confirm, ask] = useState('')
   const threads = game.social!.threads
   const title = threads.find(t => t.id === id)?.title
-  function backup() {
-    const url = URL.createObjectURL(new Blob([JSON.stringify(game)], {type:'application/json'}))
-    const link = document.createElement('a')
-    link.href = url
-    link.download = 'Questline-backup.json'
-    link.click()
-    setTimeout(() => URL.revokeObjectURL(url), 1000)
-  }
+  const warning = useGame(s => s.storageWarning)
   return <>
     <label>Chat history<select value={id} onChange={e => { select(e.target.value); ask('') }}>
-      <option value="">All chats on this device</option>
+      <option value="">All chats in this profile</option>
       {threads.map(t => <option key={t.id} value={t.id}>{t.title}</option>)}
     </select></label>
     <button className="outline-btn" onClick={() => ask('clear')}>{id ? 'Clear conversation' : 'Clear all chat history'}</button>
-    <button className="outline-btn" onClick={backup}>Export local data</button>
-    <button onClick={() => ask('reset')}>Reset local account</button>
+    <ExportSave label="Export local data" />
+    {warning && <p role="alert">{warning}</p>}
+    <button onClick={() => ask('reset')}>{game.demo ? 'Reset demo' : 'Reset local account'}</button>
     {confirm && <div className="confirm-panel" role="alert">
-      <b>{confirm === 'reset' ? 'Reset your profile, maps, coins, chats and progress on this device?' :
-        id ? 'Clear your history with '+title+'?' : 'Clear all direct messages, group histories and message requests on this device?'}</b>
+      <b>{confirm === 'reset' ? (game.demo ? 'Reset the sample map and all demo progress? Your personal profile will stay unchanged.' : 'Reset your profile, maps, coins, chats and progress? Your demo will stay unchanged.') :
+        id ? 'Clear your history with '+title+'?' : 'Clear all direct messages, group histories and message requests in this profile?'}</b>
       <p>This cannot be undone.</p>
       <div className="row"><button onClick={() => ask('')}>Cancel</button>
         <button className="black" onClick={() => { if (confirm === 'reset') reset(); else clearHistory(id); close() }}>Confirm {confirm}</button>
@@ -121,7 +117,7 @@ function Storage({ close }: { close: () => void }) {
 const themeIcons = { System: Monitor, Light: Sun, Dark: Moon }
 const accents = ['Gold','Sage','Blue','Rose']
 
-function Appearance() {
+export function Appearance() {
   const { game: { profile }, updateProfile } = useGame()
   return <>
     <fieldset className="appearance-options">
@@ -151,6 +147,15 @@ function Appearance() {
         ))}
       </div>
     </fieldset>
+    <fieldset className="appearance-options">
+      <legend>Daily XP goal</legend>
+      <div className="choices">
+        {[100,250,400].map(goal => <label className="choice" key={goal}>
+          <input type="radio" name="goal" value={goal} checked={profile.goal === goal} onChange={() => updateProfile({goal})}/>
+          {goal} XP
+        </label>)}
+      </div>
+    </fieldset>
   </>
 }
 
@@ -174,8 +179,14 @@ export function Preferences({initial,close}: {initial:string;close:()=>void}) {
         {page !== 'Settings' && <button aria-label="Back to settings" onClick={() => go('Settings')}><ArrowLeft /></button>}
         <h1>{page}</h1><button aria-label="Close settings" onClick={close}><X /></button>
       </div>
-      {page === 'Settings' && ['Account','Appearance','Features','Privacy','Notifications','Chat & data'].map(name =>
+      {page === 'Settings' && ['Account','Appearance','Features','Privacy','Notifications','Chat & data','Help & support'].map(name =>
         <button key={name} className="row pref-link" onClick={() => go(name)}>{name}<ChevronRight /></button>)}
+      {page === 'Settings' && <button className="outline-btn" onClick={() => go('Switch profile')}>{g.demo ? 'Exit demo' : 'Explore the demo'}</button>}
+      {page === 'Switch profile' && <>
+        <p>{g.demo ? 'Your demo progress will stay here. Return to your own Questline or start a new profile if this is your first visit.' : 'Try a sample roadmap and social features in a separate save. Your personal progress stays here.'}</p>
+        <button className="black" onClick={() => {close(); useGame.getState().switchMode(!g.demo)}}>{g.demo ? 'Exit demo' : 'Open demo'}</button>
+      </>}
+      {page === 'Help & support' && <Help close={close}/>}
       {page === 'Account' && <Account close={close} />}
       {page === 'Appearance' && <>
         <Appearance />
@@ -196,7 +207,7 @@ export function Preferences({initial,close}: {initial:string;close:()=>void}) {
         <label>Default map visibility<select value={g.privacy} onChange={e => save({privacy:e.target.value})}>
           {['Private','Friends','Public'].map(v => <option key={v}>{v}</option>)}
         </select></label>
-        <p>Privacy controls apply to the local demo. Try incoming messages in Inbox.</p>
+        <p>Messages and invites stay on this device.</p>
       </>}
       {page === 'Notifications' && <>
         <label className="row">Request badges<input type="checkbox" checked={g.allowInvites} onChange={() => save({allowInvites:!g.allowInvites})} /></label>

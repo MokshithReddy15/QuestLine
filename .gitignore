@@ -3,7 +3,9 @@ node_modules/
 .pnpm-store/
 
 # Build outputs
-dist/
+/dist/*
+!/dist/Questline-V5.4.html
+!/dist/Questline-V5.5.html
 dist-ssr/
 build/
 

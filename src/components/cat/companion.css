@@ -3,15 +3,6 @@
 span.dressed-cat,
 .cat-tag span.dressed-cat,
 .jumper span.dressed-cat {
-  --cell: 0% 0%;
-  --offset: -5%;
-  --lift: 2%;
-  --face: 54.4%;
-  --eyes: 32.4%;
-  --neck: 54.5%;
-  --angle: 0deg;
-  --tail-edge: 75% 49%, 75% 65%, 78.3% 73%, 78.3% 76%;
-  --tail-anchor: 82% 76%;
   display: inline-grid;
   position: relative;
   place-items: center;
@@ -22,6 +13,17 @@ span.dressed-cat,
   vertical-align: middle;
   pointer-events: none;
   container-type: inline-size;
+}
+.dressed-cat {
+  --cell: 0% 0%;
+  --offset: -5%;
+  --lift: 2%;
+  --face: 54.4%;
+  --eyes: 32.4%;
+  --neck: 54.5%;
+  --angle: 0deg;
+  --tail-edge: 75% 49%, 75% 65%, 78.3% 73%, 78.3% 76%;
+  --tail-anchor: 82% 76%;
 }
 .dressed-cat[data-coat=Tabby] {
   --cell: 100% 0%;

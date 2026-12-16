@@ -1,5 +1,5 @@
 import {PdfImport} from './pdf/Preview'
-import {Create,Hub,show,Arena} from './V5'
+import {Create,Hub,Arena} from './V5'
 
 import {ConfirmEdit} from './store/history'
 import { createRoot } from 'react-dom/client'
@@ -36,23 +36,26 @@ import './lobby.css'
 import './components/profile/profile.css'
 import './components/cat/companion.css'
 import './theme.css'
-function handleLink(){
- const parts=location.hash.slice(1).split('=')
- if(['watch','join'].includes(parts[0])&&parts[1])show(parts[0],parts[1])
-}
-handleLink()
-window.addEventListener('hashchange',handleLink)
+import './recovery.css'
+import './components/onboarding/onboarding.css'
+import { Welcome } from './components/onboarding/Welcome'
+import { Guide } from './components/onboarding/Guide'
+import { ErrorBoundary, SaveNotice } from './components/Recovery'
+import { installNavigation } from './navigation'
 const race = new URLSearchParams(location.search).get('race')?.slice(0, 70)
 if (race) {
   const { game: g, save } = useGame.getState()
   const index = g.maps.findIndex((m) => m.title === race)
-  save(
+  if (!useGame.getState().setup) save(
     index < 0
       ? { active: g.maps.length, maps: [...g.maps, build(race)] }
       : { active: index },
   )
-  history.replaceState(null, '', '/')
+  const url = new URL(location.href)
+  url.searchParams.delete('race')
+  history.replaceState(null, '', url.href)
 }
+installNavigation()
 import {tasks} from './components/map/tasks'
 function Demo() {
   const { game: g, save, finish, friend, set, notify } = useGame()
@@ -139,12 +142,19 @@ function Modal() {
           <Hub />
         ) : d === 'recap' ? (
           <SeasonRecapModal />
+        ) : d === 'exit-demo' ? (
+          <>
+            <h1>Exit the demo?</h1>
+            <p>Your demo will be saved separately. Continue with your personal Questline or create your first one.</p>
+            <button className="black" onClick={() => useGame.getState().switchMode(false)}>Exit demo</button>
+            <button onClick={close}>Keep exploring</button>
+          </>
         ) : d === 'reset' ? (
           <>
             <h1>Reset demo state?</h1>
-            <p>This removes all local maps, proofs and progress.</p>
+            <p>This resets the demo maps, proofs and progress. Your personal profile will stay unchanged.</p>
             <button className="black" onClick={reset}>
-              Reset everything
+              Reset demo
             </button>
           </>
         ) : d === 'menu' ? (
@@ -185,7 +195,7 @@ function Modal() {
   )
 }
 function App() {
-  const { game, page, dialog, toast, selected, set,qRequest } = useGame(),
+  const { game, page, dialog, toast, selected, set,qRequest, setup } = useGame(),
     [left, L] = useState(true),
     [right, R] = useState(true)
   const prefs = game.profile
@@ -203,11 +213,13 @@ function App() {
     media.addEventListener('change', applyTheme)
     return () => media.removeEventListener('change', applyTheme)
   }, [prefs.theme, prefs.accent, prefs.animations])
-  if(dialog==='pdf')return <><div className="pdf-nav" inert><TopHud /></div><PdfImport/></>
+  if(dialog==='pdf')return <ErrorBoundary area="PDF import">{!setup && <div className="pdf-nav" inert><TopHud /></div>}<PdfImport/></ErrorBoundary>
+  if(setup)return <Welcome/>
   const map = page === 'Map' || page === 'Studio'
   return (
     <MotionConfig reducedMotion={prefs.animations ? 'user' : 'always'}>
       <TopHud />
+      <ErrorBoundary area={page} key={page}>
       {map ? (
         <main className={page==='Map'?'journey':''}>
           {page==='Map'&&active(game).nodes.some(n=>n.kind!=='Quest')?<RoadmapCanvas key={active(game).id}/>:<Studio/>}
@@ -237,7 +249,7 @@ function App() {
               onClick={() => set({ selected: '' })}
             />
           )}
-          <Demo />
+          {game.demo && <Demo />}
         </main>
       ) : page === 'Arena' ? (
         <Arena />
@@ -250,6 +262,8 @@ function App() {
           {page === 'Squad' ? <SquadPanel /> : <NodeInspector />}
         </div>
       )}
+      </ErrorBoundary>
+      {!prefs.tourDone && page==='Map' && !dialog && !qRequest && <Guide/>}
       {dialog && <Modal key={dialog+useGame.getState().player}/>}{qRequest&&<ConfirmEdit request={qRequest}/>}
       <AnimatePresence>
         {toast && (
@@ -268,4 +282,4 @@ function App() {
     </MotionConfig>
   )
 }
-createRoot(document.getElementById('root')!).render(<App />)
+createRoot(document.getElementById('root')!).render(<ErrorBoundary><App /><SaveNotice /></ErrorBoundary>)

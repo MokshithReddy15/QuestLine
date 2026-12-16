@@ -73,7 +73,7 @@ export function Picker({byID,people,invite}){
 export function ProfileCard({name,friend,blocked,invite,challenge,children}){
  const {game:g,save}=useGame(),p=athlete(g,name),t=g.squad,pending=g.sent.includes(name),requested=g.requests.includes(name),member=t.members.some(x=>x.name===name)
  return <>
- <div className="playerIntro"><Portrait p={p} size={72}/><div><h1>{name}</h1><code>@{name.toLowerCase()} · {playerId(name)} · {presence(g,name)}</code><p>Level {p.level} · {rank(p.xp)}</p></div></div>
+ <div className="playerIntro"><Portrait p={p} size={72}/><div><h1>{name}</h1><code>@{name.toLowerCase()} · {playerId(name)} · {presence(g,name)}</code><p>Level {p.level} · {rank(p.xp,p.me?g:undefined)}</p></div></div>
  {blocked?<button className="outline-btn" onClick={()=>save({blocked:g.blocked.filter(x=>x!==name)})}>Unblock</button>:<>
  <div className="playerStats">{[['Season XP',fmt(p.xp)],['Streak',p.streak+' days'],['Bosses cleared',p.bosses],['Friends rank',friend?'#'+race(g,'Friends').rows.find(x=>x.name===name)?.place:'—']].map(([k,v])=><div key={k}>{k}<b>{v}</b></div>)}</div>
  {!friend&&<button className="black" onClick={()=>save(requested?requestReply(g,name,true):{sent:pending?g.sent.filter(x=>x!==name):[...g.sent,name]})}><UserPlus/>{requested?'Accept request':pending?'Cancel request':'Add friend'}</button>}
@@ -139,9 +139,9 @@ export function ArenaRace(){
  <Tracks filter={tab} category={cat}/>
  {tab==='My Group'&&<button className="outline-btn" onClick={()=>show('group')}>Manage group</button>}
  </>}</div>
- <div className="stack"><div className="box stack ladder"><h2>Rank ladder</h2><div className="row"><b><img src="/laurel.png" alt=""/>{rank(g.xp)}</b><code>{fmt(g.xp%1200)} / 1,200 XP</code></div>
+ <div className="stack"><div className="box stack ladder"><h2>Rank ladder</h2><div className="row"><b><img src="./laurel.png" alt=""/>{rank(g.xp,g)}</b><code>{fmt(g.xp%1200)} / 1,200 XP</code></div>
  <span className="meter"><i style={{width:g.xp%1200/12+'%'}}/></span>
- <span>{rank(next)===rank(g.xp)?'Apex reached':fmt(next-g.xp)+' XP to '+rank(next)}</span>
+ <span>{rank(next,g)===rank(g.xp,g)?'Apex reached':fmt(next-g.xp)+' XP to '+rank(next,g)}</span>
  </div><Requests/><details className="box raceExtra"><summary>Season settings</summary>
  <button className="outline-btn" aria-pressed={g.sprint} onClick={()=>save({sprint:!g.sprint})}>7-Day Placement Sprint · {g.sprint?'On':'Off'}</button><p>Daily rewards stop at 500 XP, including bonuses.</p></details></div>
  </div></section>

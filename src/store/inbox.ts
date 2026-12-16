@@ -1,3 +1,4 @@
+import { createId } from '../lib/id'
 import type { Game } from '../types/game'
 import type { Thread, MessageData } from '../data/social'
 import { useGame } from './useGameStore'
@@ -24,7 +25,7 @@ export function simulateIncoming(name: string, kind: 'friend' | 'message') {
     save({ requests: [...g.requests, name] })
     return
   }
-  const message = { author: name, text: 'Want to work on a quest together?', id: crypto.randomUUID(), time: Date.now() }
+  const message = { author: name, text: 'Want to work on a quest together?', id: createId(), time: Date.now() }
   if (p.messages === 'Nobody' || (!friend && p.messages === 'Friends only')) return notify('Blocked by your message settings')
   if (p.messages === 'Message requests' && !friend && !p.approved.includes(name)) {
     if (p.messageRequests.some(m => m.author === name)) return notify('Request already pending')

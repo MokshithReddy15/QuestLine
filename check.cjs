@@ -1,8 +1,9 @@
-global.window={setTimeout:()=>0,setInterval:()=>0};global.localStorage={setItem:(k,v)=>global.saved=v,getItem:()=>null}
+global.window={setTimeout:()=>0,setInterval:()=>0};global.localStorage={setItem:(k,v)=>global.saved=v,getItem:()=>global.saved??null}
 const assert=require('node:assert/strict')
 let b=require('esbuild').buildSync({stdin:{contents:"export * from './src/store/activity';export * from './src/store/profile';export * from './src/store/inbox';export * from './src/race';export * from './src/world';export * from './src/store/useGameStore';export * from './src/store/history';export * from './src/store/progress';export * from './src/components/map/tasks';export * from './src/components/social/useSocial'",resolveDir:process.cwd()},bundle:true,platform:'node',format:'cjs',write:false})
 const mod={};new Function('module','require',b.outputFiles[0].text)(mod,require);const out=mod.exports
 const {useGame,active,tasks,studioStep,studioRemember,qRemove,upgrade,openThread,send}=out
+useGame.getState().switchMode(true)
 let s=useGame.getState,g=()=>s().game,m=()=>active(g()),f=s().finish,n=m().nodes
 assert.deepEqual(n.slice(0,4).map(p=>tasks(m(),p).filter(t=>t.done).length),[4,4,2,0])
 const savedDays=g().activityDays
@@ -13,15 +14,15 @@ const dated={day:636,xp:50,key:'same'}
 const migrated=upgrade({...g(),activityDays:undefined,maps:[{nodes:[{award:dated},{parts:{a:dated}}]}]})
 assert.deepEqual(migrated.activityDays[636],{xp:50,tasks:1})
 f(n[2].id+':2')
-assert.deepEqual(JSON.parse(saved).activityDays[g().lastDay],{xp:g().daily,tasks:1})
-assert(!upgrade(JSON.parse(saved)).maps[0].nodes[2].done)
+assert.deepEqual((out.flushSave(),JSON.parse(saved)).activityDays[g().lastDay],{xp:g().daily,tasks:1})
+assert(!upgrade((out.flushSave(),JSON.parse(saved))).maps[0].nodes[2].done)
 f(n[7].id);assert.equal(m().current,n[3].id);f(n[7].id);assert.equal(m().current,n[2].id);f(n[2].id+':2');assert.equal(g().xp,840);assert.equal(g().daily,240)
 assert.deepEqual(g().activityDays,savedDays)
 console.log('Passed: activity year, streak gaps, XP cap, migration, persistence and undo')
 f(n[8].id);assert.equal(m().current,n[3].id);f(n[8].id);assert.equal(m().current,n[2].id)
 f(n[1].id+':1');assert.equal(m().current,n[1].id);f(n[1].id+':1');assert.equal(m().current,n[2].id)
 s().set({page:'Studio'});let before=m(),after=qRemove(g(),n[1].id);studioRemember(g(),after,'delete node');s().set({game:after});assert.equal(m().nodes.length,8);studioStep(false);assert.equal(m(),before);studioStep(true);assert.equal(m().nodes.length,8);studioStep(false);s().map({edges:m().edges.slice(1)});studioStep(false);assert.equal(m(),before);studioStep(true);assert.equal(m().edges.length,before.edges.length-1)
-openThread('Chloe');send('test');assert.equal(JSON.parse(saved).social.threads.find(t=>t.id==='Chloe').items.at(-1).text,'test')
+openThread('Chloe');send('test');assert.equal((out.flushSave(),JSON.parse(saved)).social.threads.find(t=>t.id==='Chloe').items.at(-1).text,'test')
 console.log('Passed: task reversal, XP, persistence, cat movement, delete, disconnect, undo, redo, DM')
 
 const {parse,blueprint,team,cats,nearby,canEdit}=out
@@ -135,7 +136,7 @@ for(const id of ['Chloe','Haru20','Squad']){
   assert.equal(messages[0].card.postId,post.id)
   assert.equal(messages[0].pinned,true)
 }
-assert.equal(JSON.parse(saved).social.threads.find(t=>t.id==='Haru20').items.length,1)
+assert.equal((out.flushSave(),JSON.parse(saved)).social.threads.find(t=>t.id==='Haru20').items.length,1)
 assert.equal(sharePost(post,['Alex']),true)
 assert.equal(threadFor('Alex').items.length,1)
 assert.equal(threadFor('Chloe').items.length,1)

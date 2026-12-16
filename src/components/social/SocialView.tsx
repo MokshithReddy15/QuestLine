@@ -9,5 +9,5 @@ export function SocialView(){
  const request=useGame(s=>s.chatOpen)
  useEffect(()=>{if(request){choose('Chat');collapse(false);useGame.getState().set({chatOpen:0})}},[request])
  function show(id:string){choose('Feed');mark({id})}
- return <section className="social"><h1>Social</h1><div className="social-switch filters">{['Feed','Activity','Chat'].map(t=><button key={t} aria-pressed={tab===t} onClick={()=>choose(t)}>{t}</button>)}</div><div className="social-grid" data-tab={tab}><FriendsActivityPanel show={show}/><SocialFeed focus={focus}/><TeamChatPanel collapsed={collapsed} collapse={collapse} show={show}/></div></section>
+ return <section className="social"><h1>Social</h1><p className="local-note">Players are simulated. Messages and invites stay on this device.</p><div className="social-switch filters">{['Feed','Activity','Chat'].map(t=><button key={t} aria-pressed={tab===t} onClick={()=>choose(t)}>{t}</button>)}</div><div className="social-grid" data-tab={tab}><FriendsActivityPanel show={show}/><SocialFeed focus={focus}/><TeamChatPanel collapsed={collapsed} collapse={collapse} show={show}/></div></section>
 }

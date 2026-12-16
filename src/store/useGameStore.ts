@@ -1,11 +1,12 @@
-import {start,sync,canEdit,team} from '../world'
+import {sync,canEdit} from '../world'
 import {studioChange,studioPatch} from './history'
-import {upgrade,toggleTask} from './progress'
+import {toggleTask} from './progress'
 import { create } from 'zustand'
-import {complete, taskById, phaseOf} from '../components/map/tasks'
-import { initial, day } from '../data/mockData'
+import { freshGame, loadGame, personalGame } from './migration'
+import { blockedMessage, gameWriter } from './persistence'
+import { day } from '../data/mockData'
 import type { Game, Page, Proof, Roadmap, SkillNode } from '../types/game'
-import { awardProfile, newProfile, type Profile } from './profile'
+import { awardProfile, type Profile } from './profile'
 export const tiers = [
   'Gold II',
   'Gold I',
@@ -17,9 +18,18 @@ export const tiers = [
   'Diamond I',
   'Apex',
 ]
-export const rank = (xp: number) => tiers[Math.min(8, Math.floor(xp / 1200))]
+const personalTiers = ['Bronze III', 'Bronze II', 'Bronze I', 'Silver III', 'Silver II', 'Silver I', 'Gold III', ...tiers]
+export const rank = (xp: number, game?: Game) => {
+  const ladder = game?.personal ? personalTiers : tiers
+  return ladder[Math.min(ladder.length - 1, Math.floor(xp / 1200))]
+}
 export const multiplier = (s: number) => (s >= 7 ? 1.25 : 1)
 interface Store {
+  setup?: 'welcome' | 'identity' | 'style' | 'journey'
+  switchMode: (demo: boolean) => void
+  addJourney: (map: Roadmap, squad: Game['squad']) => void
+  storageWarning: string
+  recovery?: string
   pdfFile?:File|null
   typingFrom?: string
   profileTab?: 'Overview' | 'Friends' | 'Inbox' | 'Cat Studio'
@@ -43,29 +53,57 @@ interface Store {
   reset: () => void
   roll: () => void
 }
-const key = 'questline.v5.3'
-function load() {
-  try {
-    const stored=JSON.parse(localStorage.getItem(key)||localStorage.getItem('questline.v5.2')||localStorage.getItem('questline.v5.1')||localStorage.getItem('questline.v5')||localStorage.getItem('questline.v2')||'null')
-    if(stored)return {...stored,profile:stored.profile ?? newProfile()}
-    const fresh=start(upgrade(initial())),t=team()
-    return {...fresh,squad:t,teams:{[fresh.maps[0].id]:t}}
-  } catch {
-    return initial()
-  }
+const sessionKey = 'questline.active-mode'
+function inDemo() {
+  try { return sessionStorage.getItem(sessionKey) === 'demo' }
+  catch { return false }
 }
+const loaded = loadGame(() => localStorage, inDemo())
 let timer: number
 export const useGame = create<Store>((raw, get) => {
  const set=(s:Partial<Store>)=>raw(s.game?{...s,game:sync(get()?.game,s.game)}:s)
  return ({
-  game: start(upgrade(load())),
+  game: loaded.game,
+  setup: loaded.welcome ? 'welcome' : undefined,
+  addJourney: (map, squad) => {
+    const { game, setup } = get()
+    if (setup) {
+      raw({ game: personalGame(game.profile, map), setup: undefined, page: 'Map', dialog: '', selected: '' })
+      return
+    }
+    const teams = (game as Game & { teams?: Record<string, Game['squad']> }).teams
+    get().save({ maps: [...game.maps, map], active: game.maps.length, teams: { ...teams, [map.id]: squad } } as Partial<Game>)
+  },
+  switchMode: (demo) => {
+    if (demo === !!get().game.demo) return
+    writer.flush()
+    if (get().storageWarning && !get().setup) return get().notify('Export your progress before switching. Saving is paused.')
+    const target = loadGame(() => localStorage, demo)
+    connectWriter(target)
+    try { sessionStorage.setItem(sessionKey, demo ? 'demo' : 'personal') } catch { /* In-memory mode is still available. */ }
+    clearTimeout(timer)
+    raw({
+      game: target.welcome ? target.game : awardProfile(target.game), setup: target.welcome ? 'welcome' : undefined,
+      storageWarning: target.blocked ? blockedMessage : '', recovery: target.recovery,
+      page: 'Map', profileTab: 'Overview', selected: '', dialog: '', toast: '', pdfFile: null,
+      qRequest: null, typingFrom: undefined, player: undefined, chatOpen: undefined, arenaTab: undefined, jump: undefined,
+    })
+    get().roll()
+    writer.flush()
+  },
+  storageWarning: loaded.blocked ? blockedMessage : '',
+  recovery: loaded.recovery,
   page: 'Map',
   dialog: '',
   selected: '',
   toast: '',
   wiggle: '',
   set,
-  updateProfile: change => get().save({ profile: {...get().game.profile,...change} }),
+  updateProfile: change => {
+    const { game, setup } = get()
+    const updated = { ...game, profile: { ...game.profile, ...change } }
+    set({ game: !setup && change.goal !== undefined ? awardProfile(updated) : updated })
+  },
   save: (s) => set({ game: { ...get().game, ...s } }),
   map: (s) => {if(canEdit(get().game))studioChange(s,undefined)}, patch: (id,data)=>{if(get().page!=='Studio'||canEdit(get().game))studioPatch(id,data)},
   notify: (text) => {
@@ -143,9 +181,16 @@ export const useGame = create<Store>((raw, get) => {
     })
     notify(`${a.name} advanced · +75 XP`)
   },
-  reset: () =>
-    set({
-      game: awardProfile(start(upgrade(initial()))),
+  reset: () => {
+    writer.flush()
+    const demo = !!get().game.demo
+    if (!demo && !writer.resetPersonal()) return get().notify('Could not reset the save. Reload and try again.')
+    const reset = demo ? awardProfile({ ...freshGame(), demo }) : freshGame()
+    raw({
+      game: reset, setup: demo ? undefined : 'welcome',
+      recovery: undefined,
+      pdfFile: null,
+      qRequest: null,
       profileTab: 'Overview',
       typingFrom: undefined,
       selected: '',
@@ -153,25 +198,31 @@ export const useGame = create<Store>((raw, get) => {
       jump: undefined,
       page: 'Map',
       toast: '',
-    }),
+    })
+    writer.flush()
+  },
 })})
-useGame.subscribe((s, old) => {
-  if (s.game !== old.game)
-    try {
-      localStorage.setItem(key, JSON.stringify(s.game))
-    } catch {
-      s.notify('Browser storage full or unavailable. Changes are temporary.')
-    }
-})
-import { seedSocial } from '../data/social'
-function ensureSocial() {
-  const { game, save } = useGame.getState()
-  if (!game.social) save({ social: seedSocial(game.messages) })
+let writer: ReturnType<typeof gameWriter>
+let detach: (() => void) | undefined
+function connectWriter(session: ReturnType<typeof loadGame>) {
+  detach?.()
+  const next = gameWriter(session, storageWarning => {
+    if (next === writer && storageWarning !== useGame.getState().storageWarning) useGame.setState({ storageWarning })
+  })
+  writer = next
+  if (typeof document !== 'undefined') detach = writer.attach()
 }
-ensureSocial()
-useGame.subscribe(ensureSocial)
+connectWriter(loaded)
+export const flushSave = () => writer.flush()
+useGame.subscribe((state, old) => {
+  if (state.setup || state.game === old.game) return
+  if (old.setup || state.game.demo !== old.game.demo) return writer.schedule(state.game, true)
+  const imported = state.game.maps.length > old.game.maps.length
+  if (imported) writer.flush()
+  writer.schedule(state.game, imported)
+})
 useGame.getState().roll()
 const boot = useGame.getState()
-boot.set({game: awardProfile({...boot.game})})
+if (!boot.setup) boot.set({game: awardProfile({...boot.game})})
 window.setInterval(() => useGame.getState().roll(), 30000)
 export const active = (g: Game) => g.maps[g.active]

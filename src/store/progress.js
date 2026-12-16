@@ -1,3 +1,4 @@
+import { createId } from '../lib/id'
 import {phaseOf,taskById,tasks} from '../components/map/tasks'
 import {awardProfile, dailyPrize} from './profile'
 import {day} from '../data/mockData'
@@ -54,7 +55,7 @@ export function toggleTask(get,set,id,proof,step){
  const daily=Math.max(0,g.daily+(undo?(today?-amount:0):amount))
  const baseline=g.dayStart?.day===g.lastDay?g.dayStart:{day:g.lastDay,daily:g.daily,idleDays:g.idleDays,streak:g.streak}
  const restore=undo&&today&&daily===baseline.daily
- const award=undo?undefined:{from,day:day(),xp:amount,checks:n.checked,key:crypto.randomUUID()}
+ const award=undo?undefined:{from,day:day(),xp:amount,checks:n.checked,key:createId()}
  const nodes=m.nodes.map(v=>{
    if(v.id===id)return {...v,done:!undo,award,checked:undo?(step!=null?v.steps.map((_,i)=>i!==step):a?.checks??v.steps.map(()=>false)):v.steps.map(()=>true)}
    if(part&&v===phase)return {...v,done:false,parts:{...v.parts,[id]:award},checked:v.steps.map((_,i)=>id===v.id+':'+i?!undo:v.done||!!v.checked[i])}
@@ -71,7 +72,7 @@ export function toggleTask(get,set,id,proof,step){
  next.current=undo?(valid?previous:(old?chapters.find(v=>!v.done)?.id:undefined)??base):nextChapter?.id??base
  if(undo&&from!==base&&p&&!p.done&&(!valid||previous===from))next.current=base
  const delta=undo?-amount:amount
- const proofs=proof&&!undo?[{...proof,id:crypto.randomUUID(),time:Date.now(),road:m.title,gain:amount,kind:'boss'},...g.proofs]:g.proofs
+ const proofs=proof&&!undo?[{...proof,id:createId(),time:Date.now(),road:m.title,gain:amount,kind:'boss'},...g.proofs]:g.proofs
  const log=g.activityDays??savedActivity(g)
  const date=a?.day??g.lastDay
  const activityDays=undo&&!a&&!today?log:changeDay(log,date,delta,undo?(a?-1:0):1)
@@ -83,6 +84,11 @@ export function toggleTask(get,set,id,proof,step){
  const earned=updated.profile.coins>g.profile.coins
  const unlocked=updated.profile.badges.slice(g.profile.badges.length)
  set({game:updated,
-  jump:from===next.current?undefined:{who:'You',from,to:next.current,key:performance.now()},selected:'',dialog:'',page:'Map'})
- notify((undo?'−':'+')+amount+' XP · '+n.title+(earned?' · +'+dailyPrize+' gold coins':'')+(updated.profile.achievementAlerts && unlocked.length?' · Unlocked '+unlocked.join(', '):'')+(!undo&&daily===500?' · Daily cap reached':''))
+  jump:get().page!=='Map'||from===next.current?undefined:{who:'You',from,to:next.current,key:performance.now()},selected:'',dialog:''})
+ const score = amount ? (undo ? '-' : '+') + amount + ' XP' : undo ? 'Reopened' : 'Saved'
+ const cap = !undo && daily === 500
+   ? (amount ? ' · Daily XP cap reached' : ' · Daily XP cap reached (no additional XP today)')
+   : ''
+ notify(score+' · '+n.title+(earned?' · +'+dailyPrize+' gold coins':'')+
+   (updated.profile.achievementAlerts && unlocked.length?' · Unlocked '+unlocked.join(', '):'')+cap)
 }

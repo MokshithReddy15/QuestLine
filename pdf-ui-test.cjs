@@ -10,6 +10,7 @@ const { window } = new JSDOM('<div id="root"></div>', {
 global.window = window
 for (const k of [
   'document',
+  'MutationObserver',
   'localStorage',
   'location',
   'Element',
@@ -35,6 +36,7 @@ const { createRoot } = require('react-dom/client')
 const source = es.buildSync({
   stdin: {
     contents: [
+      "export {verifyStability} from './stability.test'",
       "export {Workspace} from './src/pdf/Preview'",
       "export {useGame,active} from './src/store/useGameStore'",
       "export {studioStep} from './src/store/history'",
@@ -58,6 +60,8 @@ new Function('module', 'require', source)(mod, (name) =>
 )
 const { Workspace, useGame, active, parse, blueprint, tasks, NodeInspector, studioStep } = mod.exports
 const state = () => useGame.getState()
+// Exercise importing into an existing profile. First-run imports are tested separately.
+useGame.setState({setup:undefined})
 const map = () => active(state().game)
 const doc = {
   filename: 'Running.pdf',
@@ -135,12 +139,12 @@ async function start() {
   assert.equal(state().game.maps.length, savedCount + 1)
   assert.equal(state().game.squad.mode, 'Solo')
   assert.notEqual(map().id, original)
-  assert.equal(JSON.parse(localStorage.getItem('questline.v5.3')).maps.at(-1).id, map().id)
+  assert.equal(JSON.parse(localStorage.getItem('questline.v5.5')).maps.at(-1).id, map().id)
   const m = map(),
     q = tasks(m, m.nodes[0]),
     next = m.nodes.find((n) => n.title === 'Week 2')
   assert.equal(q[0].title, 'Walk outdoors')
-  const roundTrip = parse(JSON.stringify(blueprint(m)))
+  const roundTrip = parse(JSON.stringify(blueprint(m)), {fromPdf:true})
   assert.deepEqual(
     roundTrip.nodes.map((n) => n.title),
     m.nodes.map((n) => n.title),
@@ -185,6 +189,7 @@ async function start() {
   )
 }
 start()
+  .then(mod.exports.verifyStability)
   .then(() => {
     window.close()
     process.exit(0)

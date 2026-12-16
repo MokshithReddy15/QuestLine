@@ -1,3 +1,4 @@
+import { createId } from '../../lib/id'
 import {useRef,useState} from 'react'
 import {ImagePlus,Signpost,Trophy,X} from 'lucide-react'
 import {active,useGame} from '../../store/useGameStore'
@@ -13,5 +14,5 @@ export function PostComposer({publish}:{publish:(post:Post)=>void}){
  <input ref={file} type="file" hidden accept="image/jpeg,image/png,image/webp" onChange={e=>{const f=e.target.files?.[0];if(f)resize(f);e.target.value=''}}/>
  {image&&<div className="row"><img src={image} className="max-h-32" alt="Proof preview"/><button aria-label="Remove proof" onClick={()=>{photo('');choose('Update')}}><X/></button></div>}
  <div className="row post-actions">{([['Proof','Proof Photo',ImagePlus],['Suggestion','Roadmap Suggestion',Signpost],['Achievement','Achievement Tag',Trophy]] as const).map(([key,label,Icon])=><button key={key} disabled={busy} aria-pressed={kind===key} onClick={()=>{choose(kind===key&&key!=='Proof'?'Update':key);if(key==='Proof')file.current?.click()}}><Icon/>{label}</button>)}</div>
- {kind&&<div className="row"><button disabled={busy} onClick={reset}>Cancel</button><button className="black" disabled={busy||(!text.trim()&&!image)||kind==='Proof'&&!image} onClick={()=>{publish({id:crypto.randomUUID(),author:'You',time:Date.now(),road,kind,text:text.trim(),image,title:kind==='Achievement'?active(game).nodes.find(n=>n.id===active(game).current)?.title:kind==='Suggestion'?road:undefined,count:0,squad:true});reset()}}>Post</button></div>}</section>
+ {kind&&<div className="row"><button disabled={busy} onClick={reset}>Cancel</button><button className="black" disabled={busy||(!text.trim()&&!image)||kind==='Proof'&&!image} onClick={()=>{publish({id:createId(),author:'You',time:Date.now(),road,kind,text:text.trim(),image,title:kind==='Achievement'?active(game).nodes.find(n=>n.id===active(game).current)?.title:kind==='Suggestion'?road:undefined,count:0,squad:true});reset()}}>Post</button></div>}</section>
 }

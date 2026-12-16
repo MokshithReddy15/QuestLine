@@ -1,4 +1,4 @@
-const id = () => crypto.randomUUID()
+import { createId as id } from '../lib/id.ts'
 const bullet = /^(?:[\u2022\u2023\u25cf\u25cb\u25aa\u25e6\uf0b7\u2013\u2014*+-]|\[[ xX]?\]|[a-z]\))\s*/u
 const heading =
   /^(?:week|day|lesson|chapter|part|section|unit|module|phase|semester|milestone|block|month|session|term|stage)\s+(?:\d+|[ivxlcdm]+|[a-z])\b/i

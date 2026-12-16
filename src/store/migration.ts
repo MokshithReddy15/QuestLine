@@ -1,0 +1,137 @@
+import type { Game, Roadmap } from '../types/game'
+import { day, initial } from '../data/mockData'
+import { start, team } from '../world'
+import { upgrade } from './progress'
+import { newProfile } from './profile'
+
+export const saveVersion = '5.5'
+export const saveKey = 'questline.v' + saveVersion
+export const demoKey = saveKey + '.demo'
+const versions = [saveKey, 'questline.v5.4', 'questline.v5.3', 'questline.v5.2', 'questline.v5.1', 'questline.v5', 'questline.v2']
+
+export function freshGame(): Game {
+  const game = start(upgrade(initial()))
+  const solo = team()
+  return { ...game, version: saveVersion, squad: solo, teams: { [game.maps[0].id]: solo } }
+}
+
+// Create the personal save only when the player has chosen an actual roadmap.
+export function personalGame(profile: Game['profile'], map: Roadmap): Game {
+  const solo = team()
+  return start(upgrade({
+    version: saveVersion, personal: true, demo: false,
+    profile: {
+      ...newProfile(), id: profile.id, name: profile.name, username: profile.username,
+      catName: profile.catName, outfit: { ...profile.outfit }, theme: profile.theme,
+      accent: profile.accent, goal: profile.goal, tourDone: false,
+    },
+    maps: [map], active: 0, squad: solo, teams: { [map.id]: solo },
+    day: 1, lastDay: day(), xp: 0, daily: 0, streak: 0, idleDays: 0, sprint: false,
+    stats: { Tech: 0, Fitness: 0, Academics: 0, Creative: 0 }, activityDays: {},
+    friends: [], requests: [], sent: [], invites: [], applied: [], blocked: [],
+    proofs: [], templates: [], reports: [], log: [], chatLog: {}, messages: {},
+    privacy: 'Private', allowInvites: true, hideCats: false,
+    social: { posts: [], threads: [], interactions: {}, since: Date.now(), active: 'Notes' },
+  }))
+}
+
+function record(value: unknown): value is Record<string, unknown> {
+  return !!value && typeof value === 'object' && !Array.isArray(value)
+}
+
+// Missing fields get defaults. Invalid structures must go through recovery instead
+// of silently discarding a map, a chat history or a player's progress.
+export function migrate(value: unknown): Game {
+  if (!record(value) || !Array.isArray(value.maps) || !value.maps.length)
+    throw Error('Missing roadmaps')
+  const saved = value as unknown as Game
+  if (saved.version && Number(saved.version) > Number(saveVersion)) throw Error('Newer save version')
+  if (saved.profile != null && !record(saved.profile)) throw Error('Invalid profile')
+  const defaults = initial()
+  const game = {
+    ...defaults, ...saved, version: saveVersion,
+    profile: {
+      ...defaults.profile, ...saved.profile,
+      outfit: { ...defaults.profile.outfit, ...saved.profile?.outfit },
+    },
+    stats: { ...defaults.stats, ...saved.stats },
+    proofs: saved.proofs ?? [],
+    messages: saved.messages ?? {},
+    active: saved.active ?? 0,
+    templates: value.templates ?? [], reports: value.reports ?? [], log: value.log ?? [],
+  }
+  if (![game.day, game.lastDay, game.streak, game.daily, game.xp, game.idleDays, game.profile.coins].every(Number.isFinite))
+    throw Error('Invalid progress')
+  if (!Number.isInteger(game.active) || !game.maps[game.active]) throw Error('Missing active roadmap')
+  for (const map of game.maps) {
+    if (!map?.id || typeof map.title !== 'string' || !Array.isArray(map.nodes) || !Array.isArray(map.edges)) throw Error('Invalid roadmap')
+    for (const node of map.nodes) {
+      if (!node?.id || typeof node.title !== 'string' || !record(node.position)) throw Error('Invalid node')
+      node.steps ??= []
+      node.checked ??= node.steps.map(() => false)
+      if (!Array.isArray(node.steps) || !Array.isArray(node.checked)) throw Error('Invalid checklist')
+    }
+    if (map.edges.some(edge => !edge || typeof edge.source !== 'string' || typeof edge.target !== 'string'))
+      throw Error('Invalid roadmap connection')
+    map.current ??= map.nodes[0]?.id ?? ''
+  }
+  const profile = game.profile
+  const lists = [game.proofs, game.friends, game.blocked, game.requests, game.invites, game.sent,
+    game.applied, game.templates, game.reports, game.log, profile.badges, profile.owned,
+    profile.messageRequests, profile.approved]
+  if (game.social) {
+    lists.push(game.social.threads, game.social.posts)
+    game.social.interactions ??= {}
+    for (const thread of game.social.threads) lists.push(thread.items)
+  }
+  if (!lists.every(Array.isArray)) throw Error('Invalid saved list')
+  if ([...game.proofs, ...(game.social?.posts ?? [])].some(post => !post || (post.image != null && typeof post.image !== 'string')))
+    throw Error('Invalid proof')
+  if (value.teams != null && !record(value.teams)) throw Error('Invalid teams')
+  return start(upgrade(game))
+}
+
+type StorageAccess = Pick<Storage, 'getItem' | 'setItem'>
+export type LoadedGame = {
+  game: Game
+  original: string | null
+  welcome?: boolean
+  recovery?: string
+  blocked?: boolean
+}
+
+export function loadGame(storage: () => StorageAccess, demo = false): LoadedGame {
+  const currentKey = demo ? demoKey : saveKey
+  const empty = () => ({ ...freshGame(), demo })
+  let original: string | null = null
+  let recovery: string | undefined
+  let blocked = false
+  for (const key of demo ? [demoKey] : versions) {
+    let raw: string | null
+    try {
+      raw = storage().getItem(key)
+    } catch {
+      return { game: empty(), welcome: !demo, original, recovery, blocked: true }
+    }
+    if (key === currentKey) original = raw
+    if (raw === null) continue
+    try {
+      const parsed = JSON.parse(raw)
+      if (!demo && key === saveKey && parsed?.welcome === true)
+        return { game: empty(), welcome: true, original }
+      return { game: { ...migrate(parsed), demo }, original, recovery, blocked }
+    } catch {
+      recovery ??= raw
+      try {
+        let stamp = Date.now()
+        while (storage().getItem('questline.backup.' + stamp) !== null) stamp++
+        const backup = 'questline.backup.' + stamp
+        storage().setItem(backup, raw)
+      } catch {
+        // Never replace the only copy of an unreadable current save.
+        if (key === currentKey) blocked = true
+      }
+    }
+  }
+  return { game: empty(), welcome: !demo, original, recovery, blocked }
+}

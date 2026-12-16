@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { Check, Coins, Heart } from 'lucide-react'
-import { dailyGoal, dailyPrize, equip, wardrobe, type Item } from '../../store/profile'
+import { goalFor, dailyPrize, equip, wardrobe, type Item } from '../../store/profile'
 import { useGame } from '../../store/useGameStore'
 import { CatAvatar } from '../cat/CatAvatar'
 import { Meter } from '../hud/TopHud'
 
 export function DailyReward() {
   const g = useGame(s => s.game)
+  const dailyGoal = goalFor(g)
   const paid = g.profile.claimedDay === g.lastDay
   return <div className="reward">
     <div className="row"><b>Daily goal</b><code>{Math.min(g.daily,dailyGoal)} / {dailyGoal} XP</code></div>

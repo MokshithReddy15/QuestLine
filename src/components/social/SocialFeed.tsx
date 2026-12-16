@@ -14,7 +14,9 @@ export function SocialFeed({focus}:{focus?:{id:string}}){
  const list=posts.filter(p=>filter==='All Updates'||(filter==='Friends Only'?game.friends.includes(p.author):filter==='Squad Only'?p.squad:filter==='Suggestions'?['Suggestion','New roadmap'].includes(p.kind):['Achievement','Proof'].includes(p.kind))).sort((a,b)=>(popular?count(b)-count(a):0)||b.time-a.time)
  return <div className="feed-column"><div className="row filters">{['All Updates','Achievements','Suggestions',game.squad.mode==='Solo'?'Friends Only':'Squad Only'].map(k=><button key={k} aria-pressed={filter===k} onClick={()=>select(k)}>{k}</button>)}</div><PostComposer publish={p=>{updateSocial({posts:[{...p,mapId:game.maps[game.active].id,groupCode:game.squad.code},...game.social!.posts]});select('All Updates');sort(false)}}/>
  <label className="sort-feed">Sort by: <select aria-label="Sort by" value={popular?'Popular':'Recent'} onChange={e=>sort(e.target.value==='Popular')}><option>Recent</option><option>Popular</option></select></label>
- {!list.length&&<div className="sheet feed-post">No updates in this filter yet.</div>}
+ {!list.length&&<div className="sheet feed-post"><div className="empty-action">
+    {filter==='All Updates'?<>Complete a boss to post your first proof.<button className="outline-btn" onClick={()=>useGame.getState().set({page:'Map'})}>Open map</button></>:<>No updates match this filter.<button className="outline-btn" onClick={()=>select('All Updates')}>All updates</button></>}
+   </div></div>}
  {list.map(p=><FeedPostCard key={p.id} post={p} highlight={highlight===p.id} share={()=>setSharing(p)}/>)}
  {sharing && <ShareToChat post={sharing} close={()=>setSharing(null)} />}
  </div>

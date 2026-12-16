@@ -42,42 +42,45 @@ function Mode({t,set,min=1}){
  </>
 }
 const dateNow=()=>{let d=new Date();return new Date(+d-d.getTimezoneOffset()*60000).toISOString().slice(0,10)}
-export function Create(){
- const {game:g,save,set,page}=useGame()
- const [step,S]=useState(state().dialog==='import'?'import':'start'),[t,T]=useState(()=>team()),[goal,G]=useState(''),[outline,O]=useState(''),[ref,R]=useState(''),[error,E]=useState(''),[draft,D]=useState(null),[start,A]=useState(dateNow()),[privacy,P]=useState(g.privacy),[invite,I]=useState(false),[origin,B]=useState('start')
+export function Create({first=false}={}){
+ const {game:g,addJourney,set,page}=useGame()
+ const [step,S]=useState(state().dialog==='import'?'import':'start'),[t,T]=useState(()=>team()),[goal,G]=useState(''),[outline,O]=useState(''),[ref,R]=useState(''),[error,E]=useState(''),[draft,D]=useState(null),[start,A]=useState(dateNow()),[privacy,P]=useState(first?'Private':g.privacy),[invite,I]=useState(false),[origin,B]=useState('start')
  function preview(m){B(step);D(m);G(m.title);E('');S('mode')}
- function read(){
- try{const m=parse(outline);if(ref){if(!link(ref)||new URL(ref).hostname!=='roadmap.sh')throw Error('Use a roadmap.sh reference URL.');m.reference=link(ref)}preview(m)}catch(e){E(e.message)}
+ function read(fromPdf = false){
+ try{const m=parse(outline,{fromPdf});if(ref){if(!link(ref)||new URL(ref).hostname!=='roadmap.sh')throw Error('Use a roadmap.sh reference URL.');m.reference=link(ref)}preview(m)}catch(e){E(e.message)}
  }
  function launch(){
  let m={...draft,title:goal.trim(),start,privacy}
  if(!m.title||!start)return
  const group=t.mode==='Solo'?team():{...t,name:t.name.trim()||'My '+t.mode}
- save({maps:[...g.maps,m],active:g.maps.length,teams:{...g.teams,[m.id]:group}})
- set({selected:'',jump:undefined,page:page==='Studio'||origin==='blank'||origin==='import'?'Studio':'Map',dialog:invite&&t.mode!=='Solo'?'invite':''})
+ addJourney(m,group)
+ set({selected:'',jump:undefined,page:(!first&&page==='Studio')||origin==='blank'||origin==='import'?'Studio':'Map',dialog:invite&&t.mode!=='Solo'?'invite':''})
  }
  const back=to=><button onClick={()=>S(to)}>Back</button>
- return <div className="vstack"><small>New Questline · {step==='mode'?'02':step==='plan'?'03':'01'} / 03</small>
- {step==='start'?<><h1>Choose a blueprint</h1>
- {act('Generate with AI',()=>S('goal'),Sparkles)}
+ return <div className="vstack">{!first&&<small>New Questline · {step==='mode'?'02':step==='plan'?'03':'01'} / 03</small>}
+ {step==='start'?<><h1>{first?'Your first Questline':'Choose a blueprint'}</h1>
+ {act('Quick start from a goal',()=>S('goal'),Sparkles)}
+ <p className="template-hint">Uses built-in templates</p>
  {act('Start from scratch',()=>S('blank'),PenTool)}
  {act('Import PDF',()=>show('pdf'),FileUp)}
  {act('Import blueprint',()=>S('import'),FileUp)}
  {act('Browse templates',()=>S('templates'),LayoutTemplate)}
- {act('Fork & Remix',()=>S('fork'),GitFork)}
- <button onClick={()=>show('join')}>Join with a code</button></>:step==='goal'||step==='blank'?<>
+ {!first&&<>{act('Fork & Remix',()=>S('fork'),GitFork)}
+ <button onClick={()=>show('join')}>Join with a code</button></>}</>:step==='goal'||step==='blank'?<>
  <h1>What's your goal?</h1><input autoFocus placeholder="Learn Rust" value={goal} maxLength={70} onChange={e=>G(e.target.value)}/>
- {step==='goal'&&<><p>Local simulation · Uses built-in templates.</p>{templates.map(([v])=><button className="outline-btn" key={v} onClick={()=>G(v)}>{v}</button>)}</>}
- <button className="black" disabled={!goal.trim()} onClick={()=>{let m=build(goal.trim());if(step==='blank'){m.nodes=[{...m.nodes[0],title:'First phase'}];m.edges=[];m.current=m.nodes[0].id}preview(m)}}>Continue</button>{back('start')}</>:step==='import'?<>
+ {step==='goal'&&<><p>Choose a template or enter your own goal.</p>{templates.map(([v])=><button className="outline-btn" key={v} onClick={()=>G(v)}>{v}</button>)}</>}
+ <button className="black" disabled={!goal.trim()} onClick={()=>{let m=build(goal.trim());if(step==='blank'){m.nodes=[{...m.nodes[0],title:'First phase',steps:[],checked:[]}];m.edges=[];m.current=m.nodes[0].id}preview(m)}}>Continue</button>{back('start')}</>:step==='import'?<>
  <h1>Import blueprint</h1><p>Choose a PDF, Questline JSON, Markdown, plain outline or CSV with Phase,Quest,Resource headers.</p>
- <input type="file" accept=".pdf,.json,.csv,.txt,.md" onChange={async e=>{let f=e.target.files[0];if(f){if(/\.pdf$/i.test(f.name)||f.type==='application/pdf')return set({dialog:'pdf',pdfFile:f});if(f.size>500000)return E('File too large. Limit 500 KB.');O(await f.text());E('')}}}/>
+ <input type="file" accept=".pdf,.json,.csv,.txt,.md" onChange={async e=>{let f=e.target.files[0];if(f){if(/\.pdf$/i.test(f.name)||f.type==='application/pdf')return set({dialog:'pdf',pdfFile:f});if(f.size>500000)return E('File too large. Limit 500 KB.');try{const text=await f.text();if(/\.json$/i.test(f.name)&&!text.trimStart().startsWith('{'))return E('Choose a valid Questline JSON blueprint.');O(text);E('')}catch{E('This file could not be read. Try choosing it again.')}}}}/>
  <textarea rows={6} placeholder={'# Learn Python\n## Basics\n- Write a loop\n- Build a calculator\nBoss: Ship a small app'} value={outline} onChange={e=>O(e.target.value)}/>
  <label>roadmap.sh reference · Optional<input placeholder="https://roadmap.sh/backend" value={ref} onChange={e=>R(e.target.value.trim())}/></label><p>Links are saved as study resources. Paste your own outline above to create tasks.</p>
- {error&&<b role="alert">{error}</b>}<button className="black" onClick={read}>Preview blueprint</button>{back('start')}</>:step==='fork'||step==='templates'?<>
+ {error&&<b role="alert">{error}</b>}<button className="black" onClick={()=>read()}>Preview blueprint</button>
+ {/"imported"\s*:\s*true/.test(outline) && /"pdfName"\s*:/.test(outline) &&
+   <button className="outline-btn" onClick={()=>read(true)}>Restore PDF blueprint</button>}{back('start')}</>:step==='fork'||step==='templates'?<>
  <h1>{step==='fork'?'Fork & Remix':'Templates'}</h1>
- {step==='templates'?<>{g.templates.map((b,i)=><button key={i} className="outline-btn" onClick={()=>preview(parse(JSON.stringify(b)))}>{b.title} · Saved</button>)}{templates.map(([v])=><button key={v} className="outline-btn" onClick={()=>preview(build(v))}>{v}</button>)}</>:<>{g.maps.map(m=><button key={m.id} className="outline-btn" onClick={()=>preview({...parse(JSON.stringify(blueprint(m))),title:m.title+' · Remix'})}>{m.title}</button>)}{g.social.posts.filter(p=>p.kind==='New roadmap').map(p=><button className="outline-btn" key={p.id} onClick={()=>preview(build(p.road))}>{p.road} · {p.author}</button>)}</>}{back('start')}</>:step==='mode'?<>
+ {step==='templates'?<>{g.templates.map((b,i)=><button key={i} className="outline-btn" onClick={()=>preview(parse(JSON.stringify(b),{fromPdf:!!b.imported}))}>{b.title} · Saved</button>)}{templates.map(([v])=><button key={v} className="outline-btn" onClick={()=>preview(build(v))}>{v}</button>)}</>:<>{g.maps.map(m=><button key={m.id} className="outline-btn" onClick={()=>preview({...parse(JSON.stringify(blueprint(m)),{fromPdf:!!m.imported}),title:m.title+' · Remix'})}>{m.title}</button>)}{g.social.posts.filter(p=>p.kind==='New roadmap').map(p=><button className="outline-btn" key={p.id} onClick={()=>preview(build(p.road))}>{p.road} · {p.author}</button>)}</>}{back('start')}</>:step==='mode'?<>
  <h1>{draft.title}</h1><details><summary>{draft.nodes.length} nodes · Preview</summary>{draft.nodes.map(n=><p key={n.id}>{n.kind} · {n.title}</p>)}</details>
- <Mode t={t} set={T}/>{t.mode!=='Solo'&&<Toggle label="Invite friends after creation" value={invite} on={I}/>}
+ {first?<p>Start solo. You can invite friends later.</p>:<Mode t={t} set={T}/>}{t.mode!=='Solo'&&<Toggle label="Invite friends after creation" value={invite} on={I}/>}
  <button className="black" onClick={()=>S('plan')}>Continue</button>{back(origin)}</>:<>
  <h1>Plan your journey</h1><label>Title<input value={goal} maxLength={90} onChange={e=>G(e.target.value)}/></label>
  <Field label="Category" values={categories} value={draft.category} on={category=>D({...draft,category})}/>
@@ -135,8 +138,8 @@ export function Hub(){
  const archived={...g.archived};delete archived[a.code]
  save({...extra,archived,active:prior,teams:{...g.teams,[a.source]:joined},...(prior===g.active?{squad:joined}:{})})
  }else if(a.shared||!solo){
- const source=g.maps.find(v=>v.id===a.source);const map=source?parse(JSON.stringify(blueprint(source))):build(a.shared?'Full-Stack Backend Engineer':m.title)
- const copy=a.shared?map:parse(JSON.stringify(blueprint(m)))
+ const source=g.maps.find(v=>v.id===a.source);const map=source?parse(JSON.stringify(blueprint(source)),{fromPdf:!!source.imported}):build(a.shared?'Full-Stack Backend Engineer':m.title)
+ const copy=a.shared?map:parse(JSON.stringify(blueprint(m)),{fromPdf:!!m.imported})
  save({...extra,maps:[...g.maps,copy],active:g.maps.length,teams:{...g.teams,[copy.id]:joined}})
  }else pushTeam(joined,extra)
  travel('Map');notify('Joined '+a.name)
@@ -155,11 +158,12 @@ export function Hub(){
  </>:d==='pick'||d==='byID'?<Picker byID={d==='byID'} people={people} invite={invite}/>:d==='options'?<>
  <h1>Questline settings</h1>
  {act('Play mode & members',()=>show('group'),Users)}
+ <small>Import &amp; export</small>
  {act('Import PDF',()=>show('pdf'),FileUp)}
  {act('Import blueprint',()=>show('import'),FileUp)}
  {act('Export blueprint · JSON',()=>download(m))}
  {act('Save as template',()=>{save({templates:[blueprint(m),...g.templates]});done('Template saved')})}
- {act('Duplicate roadmap',()=>{save({maps:[...g.maps,{...parse(JSON.stringify(blueprint(m))),title:m.title+' · Copy'}],active:g.maps.length});travel('Studio')})}
+ {act('Duplicate roadmap',()=>{save({maps:[...g.maps,{...parse(JSON.stringify(blueprint(m)),{fromPdf:!!m.imported}),title:m.title+' · Copy'}],active:g.maps.length});travel('Studio')})}
  {act('Spectator preview',()=>show('watch',m.id))}
  {m.reference&&<a href={m.reference} target="_blank" rel="noreferrer">Open roadmap.sh reference ↗</a>}
  <Field label="Map visibility" values={['Private','Friends','Public']} value={m.privacy||g.privacy} on={privacy=>prefs({privacy})}/>
@@ -185,7 +189,7 @@ export function Hub(){
  <h1>Make room for {name}?</h1><p>Increase your group capacity before inviting another player. They join only after accepting.</p>
  <button className="black" onClick={()=>{let a=changeMode(t,t.limit===2?'Trio':t.limit===3?'Quad':'Custom');pushTeam({...a,pending:[...a.pending,name]});show('invite')}}>Expand & invite</button>
  </>:d==='invite'?<>
- <h1>{t.name}</h1><p>Local demo · Codes and links work in this browser. No messages are sent.</p>
+ <h1>{t.name}</h1><p>Players are simulated. Messages and invites stay on this device.</p>
  <div className="row"><code>{t.code}</code><Copy label="Copy code" value={t.code}/></div>
  <Copy label="Copy local invite link" value={url+'#join='+t.code}/>
  {t.access!=='Invite only'&&<details><summary>Local join simulation</summary><div className="vstack"><p>{t.access==='Public'?'Open group':'Approve a join request'}</p>{rivals.filter(x=>!g.blocked.includes(x.name)&&!t.members.some(f=>f.name===x.name)).slice(0,2).map(x=><button className="outline-btn" key={x.name} onClick={()=>accept(x.name)}>{t.access==='Public'?'Simulate join':'Approve'} · {x.name}</button>)}</div></details>}<small>Pending · Simulate replies</small>
@@ -212,7 +216,7 @@ export function Hub(){
  </>}</>:d==='discover'?<Discover/>:d==='friends'?<>
  <h1>Friends</h1><Tabs values={['Friends','Find','Invites','Blocked']} value={tab} on={v=>{H(v);Q('')}}/>
  {tab==='Invites'?<>
- <p>Local simulation · No external messages</p>
+ <p>Players are simulated. Messages and invites stay on this device.</p>
  {g.requests.map(v=><div className="row" key={v}><button onClick={()=>show('player',v)}><b>{v}</b></button><button onClick={()=>save({friends:[...new Set([...g.friends,v])],requests:g.requests.filter(x=>x!==v)})}>Accept</button><button onClick={()=>save({requests:g.requests.filter(x=>x!==v)})}>Decline</button></div>)}
  {g.invites.map(code=><div key={code} className="row"><button onClick={()=>show('join',code)}>{find(code)?.name} ↗</button><button onClick={()=>save({invites:g.invites.filter(v=>v!==code)})}>Decline</button></div>)}
  {g.sent.map(v=><button className="outline-btn" key={v} onClick={()=>save({friends:[...g.friends,v],sent:g.sent.filter(x=>x!==v)})}>Simulate {v} accepting</button>)}
@@ -220,7 +224,7 @@ export function Hub(){
  {!g.requests.length&&!g.invites.length&&!g.sent.length&&!g.applied.length&&<p>All caught up.</p>}
  </>:<><input value={q} onChange={e=>Q(e.target.value)} placeholder="Search name or player ID"/>
  {(tab==='Blocked'?g.blocked:tab==='Friends'?g.friends:people.filter(n=>!g.blocked.includes(n))).filter(v=>matchesPlayer(v,q)).slice(0,30).map(v=><button key={v} className="vaction" onClick={()=>show('player',v)}>{v}<code>@{v.toLowerCase()} · {playerId(v)} ↗</code></button>)}</>}
- </>:d==='player'?<ProfileCard name={name} friend={friend} blocked={blocked} invite={invite} challenge={()=>{if(solo)return invite(name);const copy=parse(JSON.stringify(blueprint(m))),a=team('Duo','Duo · '+name,{pending:[name]});copy.title+=' · Duo';save({maps:[...g.maps,copy],active:g.maps.length,teams:{...g.teams,[copy.id]:a}});set({selected:'',jump:undefined});show('invite')}}>
+ </>:d==='player'?<ProfileCard name={name} friend={friend} blocked={blocked} invite={invite} challenge={()=>{if(solo)return invite(name);const copy=parse(JSON.stringify(blueprint(m)),{fromPdf:!!m.imported}),a=team('Duo','Duo · '+name,{pending:[name]});copy.title+=' · Duo';save({maps:[...g.maps,copy],active:g.maps.length,teams:{...g.teams,[copy.id]:a}});set({selected:'',jump:undefined});show('invite')}}>
  {friend&&act('Remove friend',()=>save({friends:g.friends.filter(x=>x!==name)}))}
  {t.members.some(x=>x.name===name)?owner&&<>
  {act(t.editors.includes(name)?'Revoke edit access':'Allow roadmap edits',()=>patch({editors:t.editors.includes(name)?t.editors.filter(x=>x!==name):[...t.editors,name]}))}
